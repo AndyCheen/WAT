@@ -26,6 +26,7 @@ public struct DeveloperScreen: View {
     public var body: some View {
         DeveloperPageLayout(title: "Режим розробника", onBack: onBack) {
             DeveloperNote("Дії йдуть повз правила гри, а далі — звичайним шляхом: XP, рівні, вікна відкриття, сповіщення.")
+            designSection
             state
             clock
             days
@@ -51,6 +52,27 @@ public struct DeveloperScreen: View {
     }
 
     // MARK: - Секції
+
+    /// Перемикач дизайнів (WAT-70): той самий застосунок у кількох стилях — порівняти на тих самих даних.
+    private var designSection: some View {
+        DeveloperSection(title: "ДИЗАЙН") {
+            ForEach(Array(WTDesign.allCases.enumerated()), id: \.element) { index, item in
+                if index > 0 { WTDivider() }
+                let selected = item == model.design
+                Button { model.setDesign(item) } label: {
+                    WTSettingRow(item.title, subtitle: item.subtitle) {
+                        if selected { WTIcons.check(color: theme.accent, size: 14) }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(WTPressStyle())
+                .accessibilityIdentifier("developer.design.\(item.rawValue)")
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+            DeveloperNote("Діє одразу й живе між запусками; віджети теж перемальовуються. Поки міняються кольори, "
+                          + "шрифт і форма кнопок — будова екранів за макетами прийде наступними задачами.")
+        }
+    }
 
     private var state: some View {
         DeveloperSection(title: "СТАН") {

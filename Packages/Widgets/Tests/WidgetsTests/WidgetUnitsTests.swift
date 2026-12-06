@@ -77,6 +77,18 @@ final class WidgetUnitsTests: XCTestCase {
         XCTAssertEqual(old.volumeUnit, .usFluidOunces)
     }
 
+    /// Знімок без дизайну (старіша збірка, WAT-70) — поточний дизайн, а не «відкрий застосунок».
+    func testOldSnapshotWithoutDesignDecodes() throws {
+        var snapshot = Fixture.snapshot()
+        snapshot.designRaw = "graphite"
+        XCTAssertEqual(snapshot.design, .graphite)
+        let data = try JSONEncoder().encode(snapshot)
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        json.removeValue(forKey: "designRaw")
+        let old = try JSONDecoder().decode(WidgetSnapshot.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertEqual(old.design, .classic)
+    }
+
     /// Зміна формату — інший зміст: застосунок перезавантажує таймлайни, а не вважає знімок тим самим.
     func testFormatChangeIsNewContent() {
         var changed = Fixture.snapshot()

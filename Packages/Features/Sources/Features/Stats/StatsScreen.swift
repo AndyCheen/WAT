@@ -200,10 +200,10 @@ public struct StatsScreen: View {
 
                     HStack(spacing: 8) {
                         ZStack(alignment: .bottomTrailing) {
-                            Circle().fill(Color(hex: "#5aa9f0").opacity(0.85)).frame(width: 16, height: 16)
+                            Circle().fill(theme.accent.opacity(0.85)).frame(width: 16, height: 16)
                             ZStack {
                                 Circle().fill(WTColor.success)
-                                WTIcons.check(color: .white, size: 6)
+                                WTIcons.check(color: WTColor.onInk, size: 6)
                             }
                             .frame(width: 10, height: 10)
                             .overlay(Circle().stroke(theme.card, lineWidth: 1.5))
