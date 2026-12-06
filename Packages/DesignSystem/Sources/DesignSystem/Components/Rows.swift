@@ -71,7 +71,7 @@ public struct WTTaskRow: View {
         if isDone {
             ZStack {
                 Circle().fill(theme.accent)
-                WTIcons.check(color: .white, size: 13)
+                WTIcons.check(color: theme.onAccent, size: 13)
             }
             // «Вистрибує» з крапки — лише коли рядок святкує, а не щоразу, як виконане показують.
             .keyframeAnimator(initialValue: 1.0, trigger: isCelebrating) { content, scale in

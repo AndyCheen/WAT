@@ -259,7 +259,7 @@ public struct WTDayPartPill: View {
             case let .closed(title):
                 ZStack {
                     Circle().fill(WTColor.success)
-                    WTIcons.check(color: .white, size: 12)
+                    WTIcons.check(color: WTColor.onInk, size: 12)
                 }
                 .frame(width: 24, height: 24)
                 .transition(reduceMotion ? .opacity : .scale(scale: 0.3).combined(with: .opacity))

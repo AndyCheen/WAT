@@ -215,7 +215,7 @@ public struct WTLearnGlasses: View {
             if let chip {
                 Text(isLocked ? "🔒" : chip)
                     .font(isLocked ? .system(size: 11) : WTFont.number(12, .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(isLocked ? .white : WTColor.onInk)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 1)
                     .background(isLocked ? Color.gray.opacity(0.6) : WTColor.orange, in: Capsule())

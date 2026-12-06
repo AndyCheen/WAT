@@ -7,7 +7,7 @@ public extension WTTheme {
     /// Контур склянки: на темному екрані напівпрозорий білий, на світлому — тон тексту.
     var glassStroke: Color { isDark ? Color.white.opacity(0.25) : textPrimary.opacity(0.2) }
     /// Глибина «води» внизу історій-звітів — третя зупинка градієнта кільця.
-    var waterDeep: Color { isDark ? Color(hex: "#2a55c9") : textButton }
+    var waterDeep: Color { deep ?? (isDark ? Color(hex: "#2a55c9") : textButton) }
 }
 
 /// Контур склянки — трапеція з заокругленим дном. Пропорції з макета (220 × 290).
@@ -219,11 +219,11 @@ public struct WTFractionChip: View {
             VStack(spacing: 0) {
                 Text(title)
                     .font(numeric ? WTFont.number(17, .semibold) : WTFont.text(17, .heavy))
-                    .foregroundStyle(isSelected ? .white : theme.textButton)
+                    .foregroundStyle(isSelected ? theme.onAccent : theme.textButton)
                 if let subtitle {
                     Text(subtitle)
                         .font(WTFont.text(11, .heavy))
-                        .foregroundStyle(isSelected ? .white : theme.textMuted)
+                        .foregroundStyle(isSelected ? theme.onAccent : theme.textMuted)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 52)
