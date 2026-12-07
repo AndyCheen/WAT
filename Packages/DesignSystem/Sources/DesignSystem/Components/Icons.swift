@@ -3,47 +3,89 @@ import SwiftUI
 /// Іконки з макета. Ті, що є в SF Symbols, беремо звідти; краплю рівня малюємо шляхом,
 /// бо саме її форма — впізнаваний елемент шапки 1a.
 public enum WTIcons {
+    @ViewBuilder
     public static func chevronLeft(color: Color, size: CGFloat = 16) -> some View {
-        Image(systemName: "chevron.left")
-            .font(.system(size: size, weight: .semibold))
-            .foregroundStyle(color)
+        if let line = lineIcon(.chevronLeft, color: color, size: size) {
+            line
+        } else {
+            Image(systemName: "chevron.left")
+                .font(.system(size: size, weight: .semibold))
+                .foregroundStyle(color)
+        }
     }
 
+    @ViewBuilder
     public static func chevronRight(color: Color, size: CGFloat = 16) -> some View {
-        Image(systemName: "chevron.right")
-            .font(.system(size: size, weight: .semibold))
-            .foregroundStyle(color)
+        if let line = lineIcon(.chevronRight, color: color, size: size) {
+            line
+        } else {
+            Image(systemName: "chevron.right")
+                .font(.system(size: size, weight: .semibold))
+                .foregroundStyle(color)
+        }
     }
 
+    @ViewBuilder
     public static func gear(color: Color, size: CGFloat = 20) -> some View {
-        Image(systemName: "gearshape")
-            .font(.system(size: size, weight: .medium))
-            .foregroundStyle(color)
+        if let line = lineIcon(.gear, color: color, size: size) {
+            line
+        } else {
+            Image(systemName: "gearshape")
+                .font(.system(size: size, weight: .medium))
+                .foregroundStyle(color)
+        }
     }
 
+    @ViewBuilder
     public static func close(color: Color, size: CGFloat = 12) -> some View {
-        Image(systemName: "xmark")
-            .font(.system(size: size, weight: .bold))
-            .foregroundStyle(color)
+        if let line = lineIcon(.close, color: color, size: size) {
+            line
+        } else {
+            Image(systemName: "xmark")
+                .font(.system(size: size, weight: .bold))
+                .foregroundStyle(color)
+        }
     }
 
+    @ViewBuilder
     public static func trash(color: Color, size: CGFloat = 15) -> some View {
-        Image(systemName: "trash")
-            .font(.system(size: size, weight: .medium))
-            .foregroundStyle(color)
+        if let line = lineIcon(.trash, color: color, size: size) {
+            line
+        } else {
+            Image(systemName: "trash")
+                .font(.system(size: size, weight: .medium))
+                .foregroundStyle(color)
+        }
     }
 
     /// «?» — довідник («Звідки XP» у вікні шляху рівнів).
+    @ViewBuilder
     public static func question(color: Color, size: CGFloat = 16) -> some View {
-        Image(systemName: "questionmark")
-            .font(.system(size: size, weight: .bold))
-            .foregroundStyle(color)
+        if let line = lineIcon(.question, color: color, size: size) {
+            line
+        } else {
+            Image(systemName: "questionmark")
+                .font(.system(size: size, weight: .bold))
+                .foregroundStyle(color)
+        }
     }
 
+    @ViewBuilder
     public static func check(color: Color, size: CGFloat = 13) -> some View {
-        Image(systemName: "checkmark")
-            .font(.system(size: size, weight: .heavy))
-            .foregroundStyle(color)
+        if let line = lineIcon(.check, color: color, size: size) {
+            line
+        } else {
+            Image(systemName: "checkmark")
+                .font(.system(size: size, weight: .heavy))
+                .foregroundStyle(color)
+        }
+    }
+
+    /// Нові дизайни (WAT-72) — лінійні значки макетів замість SF Symbols. `size` — кегль символу; лінійний значок
+    /// на сітці 24 має поля, тож рамка більша, щоб видима частина лишилась того самого розміру.
+    static func lineIcon(_ name: WTLineIconName, color: Color, size: CGFloat) -> WTLineIcon? {
+        guard WTDesign.active != .classic else { return nil }
+        return WTLineIcon(name, size: (size * 1.4).rounded(), color: color, lineWidth: 1.7)
     }
 
     /// Лійка фільтра. Малюємо шляхом з макета: у SF Symbols лійки немає, а
@@ -185,14 +227,29 @@ public struct WTStreakDrop: View {
         self.size = size
     }
 
+    @Environment(\.wtTheme) private var theme
+
     public var body: some View {
-        HStack(spacing: 4) {
-            Text("\(count)")
-                .font(WTFont.number(20, .medium))
-                .foregroundStyle(numberColor)
-            WTDropShape()
-                .fill(dropColor)
-                .frame(width: size, height: size)
+        if theme.design == .classic {
+            HStack(spacing: 4) {
+                Text("\(count)")
+                    .font(WTFont.number(20, .medium))
+                    .foregroundStyle(numberColor)
+                WTDropShape()
+                    .fill(dropColor)
+                    .frame(width: size, height: size)
+            }
+        } else {
+            // Нові дизайни — пігулка з контуром (`.pillo` макетів): лінійна крапля й число, без помаранчевого.
+            HStack(spacing: 6) {
+                WTLineIcon(.drop, size: 18, color: numberColor, lineWidth: 1.6)
+                Text("\(count)")
+                    .font(WTFont.number(15, .semibold))
+                    .foregroundStyle(numberColor)
+            }
+            .padding(.horizontal, 12)
+            .frame(height: 36)
+            .overlay(Capsule().strokeBorder(theme.line, lineWidth: 1.5))
         }
     }
 }

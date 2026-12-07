@@ -5,10 +5,15 @@ import SwiftUI
 
 public extension WTIcons {
     /// «Знання» — кнопка в шапці головного.
+    @ViewBuilder
     static func book(color: Color, size: CGFloat = 19) -> some View {
-        Image(systemName: "book")
-            .font(.system(size: size, weight: .medium))
-            .foregroundStyle(color)
+        if let line = lineIcon(.book, color: color, size: size) {
+            line
+        } else {
+            Image(systemName: "book")
+                .font(.system(size: size, weight: .medium))
+                .foregroundStyle(color)
+        }
     }
 }
 
