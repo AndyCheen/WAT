@@ -90,5 +90,21 @@ public final class ProgressViewModel {
         withAnimation(WTAnimation.fade) { selectedAchievement = item }
     }
 
+    // MARK: - Нові дизайни (WAT-74)
+
+    /// Жива серія й рекорд — рядок серії на вкладці.
+    var streakDays: Int { services.liveStreakDays }
+    var longestStreak: Int { services.gamification.streakSummary().longest }
+
+    var badges: [AchievementSnapshot] { ProgressOverviewPresenter.badges(achievements) }
+    var achievementCount: String { ProgressOverviewPresenter.achievementCount(achievements.tally) }
+
+    /// «×2 до 00:00», поки діє буст.
+    var boostTag: String? {
+        prizes.inventory.active.first.map {
+            ProgressOverviewPresenter.boost($0, until: prizes.presenter.clockTime($0.expiresAt))
+        }
+    }
+
     public var xpLabel: String { "\(level.xpIntoLevel)/\(level.xpForNextLevel) XP до рівня \(level.nextLevel)" }
 }

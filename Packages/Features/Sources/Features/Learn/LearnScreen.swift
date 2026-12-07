@@ -6,10 +6,11 @@ import DesignSystem
 public struct LearnScreen: View {
     @Environment(\.wtTheme) private var theme
     @State private var model: LearnLibraryModel
-    private let onBack: () -> Void
+    /// `nil` — екран є вкладкою нижньої панелі (WAT-72), кнопки «назад» немає.
+    private let onBack: (() -> Void)?
     private let onOpen: (String) -> Void
 
-    public init(services: AppServices, onBack: @escaping () -> Void, onOpen: @escaping (String) -> Void) {
+    public init(services: AppServices, onBack: (() -> Void)?, onOpen: @escaping (String) -> Void) {
         _model = State(initialValue: LearnLibraryModel(services: services))
         self.onBack = onBack
         self.onOpen = onOpen
@@ -19,6 +20,68 @@ public struct LearnScreen: View {
         ZStack {
             theme.screen.ignoresSafeArea()
             ScrollView(showsIndicators: false) {
+                Group {
+                    if theme.design == .classic { classic } else { library }
+                }
+                .wtScreenTopPadding()
+                .padding(.horizontal, WTSpacing.screenSide)
+                .padding(.bottom, WTSpacing.screenBottom)
+                .wtNoTopOverscroll()
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .accessibilityIdentifier("learn.screen")
+        }
+        .onAppear { model.reload() }
+    }
+
+    // MARK: - Нові дизайни
+
+    /// Бібліотека нових дизайнів (WAT-75, `#learn` макетів): нова історія — інверсна обкладинка з ілюстрацією,
+    /// решта — рядки з мініатюрою під чипами полиць. Крапки «нове» на вкладці немає — обкладинка вже каже.
+    private var library: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let onBack {
+                WTNavBar(title: "Знання", onBack: onBack)
+            } else {
+                WTTabTitle("Знання")
+            }
+            Text(LearnLibraryPresenter.intro(count: LearnCatalog.stories.count))
+                .font(WTFont.text(14, .regular))
+                .foregroundStyle(theme.textMuted)
+                .padding(.top, WTSpacing.todayGap)
+            if let feature = model.feature {
+                WTLearnFeature(kicker: feature.kicker, title: feature.story.title,
+                               illustration: LearnLibraryPresenter.illustration(feature.story)) {
+                    onOpen(feature.story.id)
+                }
+                .accessibilityIdentifier("learn.feature")
+                .padding(.top, WTSpacing.overviewBlock)
+            }
+            WTAmountChips(options: LearnShelf.allCases.map { WTOption(id: $0.rawValue, title: $0.title) },
+                          selection: model.selectedShelf.rawValue, identifierPrefix: "learn.shelf",
+                          alignment: .leading) { id in
+                if let shelf = LearnShelf(rawValue: id) { model.select(shelf) }
+            }
+            .padding(.top, WTSpacing.overviewBlock)
+            WTGroup {
+                let entries = model.selectedEntries
+                ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                    WTListRow(entry.story.title, subtitle: LearnLibraryPresenter.subtitle(entry),
+                              leading: .thumb(WTGlyph.icon(for: entry.story.emoji)),
+                              trailing: entry.badge == .read ? .check : .chevron,
+                              showsDivider: index < entries.count - 1) {
+                        onOpen(entry.story.id)
+                    }
+                    .accessibilityIdentifier("learn.story.\(entry.story.id)")
+                }
+            }
+            .padding(.top, WTSpacing.todaySectionGap)
+        }
+    }
+
+    // MARK: - Поточний дизайн
+
+    private var classic: some View {
                 VStack(alignment: .leading, spacing: 0) {
                     WTNavBar(title: "Знання", onBack: onBack)
                         .padding(.bottom, 20)
@@ -42,15 +105,6 @@ public struct LearnScreen: View {
                         shelfView(shelf)
                     }
                 }
-                .wtScreenTopPadding()
-                .padding(.horizontal, WTSpacing.screenSide)
-                .padding(.bottom, WTSpacing.screenBottom)
-                .wtNoTopOverscroll()
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .accessibilityIdentifier("learn.screen")
-        }
-        .onAppear { model.reload() }
     }
 
     private func shelfView(_ shelf: LearnLibraryModel.Shelf) -> some View {

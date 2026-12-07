@@ -93,22 +93,30 @@ public struct SettingsScreen: View {
     /// впізнає вибір, а не вчиться другому. Окрема секція, а не рядок «Води»: вага й час — не про воду.
     private var units: some View {
         section("ОДИНИЦІ") {
-            VStack(spacing: 16) {
+            // У нових дизайнах рядок-чипи сам тримає висоту `.li`, а між рядками — лінії групи.
+            VStack(spacing: isClassic ? 16 : 0) {
                 WTSegmentRow(unitRows[0].title, options: unitRows[0].options,
                              selection: VolumeUnit.allCases.firstIndex(of: model.volumeUnit) ?? 0,
                              identifierPrefix: "settings.units.volume") { index in
                     withAnimation(WTAnimation.fade) { model.setVolumeUnit(VolumeUnit.allCases[index]) }
                 }
+                if !isClassic { WTDivider() }
                 WTSegmentRow(unitRows[1].title, options: unitRows[1].options,
                              selection: MassUnit.allCases.firstIndex(of: model.massUnit) ?? 0,
                              identifierPrefix: "settings.units.mass") { model.setMassUnit(MassUnit.allCases[$0]) }
+                if !isClassic { WTDivider() }
                 WTSegmentRow(unitRows[2].title, options: unitRows[2].options,
                              selection: TimeFormat.allCases.firstIndex(of: model.timeFormat) ?? 0,
                              identifierPrefix: "settings.units.time") { model.setTimeFormat(TimeFormat.allCases[$0]) }
             }
-            .padding(.vertical, 10)
+            .padding(.vertical, rowPadding)
         }
     }
+
+    private var isClassic: Bool { theme.design == .classic }
+
+    /// Поля рядка-перемикача в поточному дизайні; у нових `WTSegmentRow` має їх сам.
+    private var rowPadding: CGFloat { isClassic ? 10 : 0 }
 
     private var unitRows: [OnboardingPresenter.UnitRow] { OnboardingPresenter.unitRows }
 
@@ -146,7 +154,7 @@ public struct SettingsScreen: View {
                 themeMode = SettingsModel.themeModes[index]
                 model.setThemeMode(themeMode)
             }
-            .padding(.vertical, 10)
+            .padding(.vertical, rowPadding)
             WTDivider()
             // Контекстний вхід у «Знання» (SPEC-LEARN §3.2) — історія «Перші кроки».
             WTNavigationRow("Як користуватися", action: { onOpenLearn("app.start") })
@@ -163,7 +171,7 @@ public struct SettingsScreen: View {
                 onboardingDesign = OnboardingDesign.allCases[index]
                 OnboardingDesign.current = onboardingDesign
             }
-            .padding(.vertical, 8)
+            .padding(.vertical, isClassic ? 8 : 0)
         }
     }
 
@@ -189,11 +197,6 @@ public struct SettingsScreen: View {
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            WTSectionLabel(title)
-            WTCard {
-                VStack(alignment: .leading, spacing: 0) { content() }
-            }
-        }
+        WTSettingsSection(title, content: content)
     }
 }

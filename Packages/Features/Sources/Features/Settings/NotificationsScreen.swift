@@ -27,7 +27,7 @@ public struct NotificationsScreen: View {
                 VStack(alignment: .leading, spacing: WTSpacing.cardGap) {
                     WTNavBar(title: "Сповіщення", onBack: onBack)
                     banners
-                    WTCard {
+                    WTSettingsGroup {
                         WTSettingRow("Сповіщення", subtitle: "Нагадування, підсумки й порятунок серії") {
                             WTToggle(isOn: model.master).accessibilityIdentifier("notifications.master")
                         }
@@ -39,7 +39,7 @@ public struct NotificationsScreen: View {
                     reports
                     other
                     #if DEBUG
-                    WTCard {
+                    WTSettingsGroup {
                         WTNavigationRow("План сповіщень", value: "DEBUG", action: onOpenPlan)
                             .accessibilityIdentifier("notifications.plan")
                     }
@@ -194,7 +194,7 @@ public struct NotificationsScreen: View {
             WTSegmentRow("Несподівані завдання · на тиждень", options: NotificationsSettingsModel.surpriseOptions,
                          selection: model.surprisePerWeek, identifierPrefix: "notifications.surprise.option",
                          onSelect: model.selectSurprisePerWeek)
-                .padding(.vertical, 10)
+                .padding(.vertical, isClassic ? 10 : 0)
             WTDivider()
             WTSettingRow("Ранкова склянка", subtitle: "Якщо зранку ще немає порцій") {
                 WTToggle(isOn: model.toggle(\.morningEnabled)).accessibilityIdentifier("notifications.morning")
@@ -285,7 +285,7 @@ public struct NotificationsScreen: View {
         section("ІНШЕ") {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Звук сповіщень")
-                    .font(WTFont.text(16, .bold))
+                    .font(isClassic ? WTFont.text(16, .bold) : WTFont.text(15, .medium))
                     .foregroundStyle(theme.textPrimary)
                 WTSegmentedTabs(titles: ["Булькання", "Системний", "Без звуку"], selection: model.soundIndex,
                                 onSelect: model.selectSound)
@@ -304,13 +304,11 @@ public struct NotificationsScreen: View {
 
     // MARK: - Будова
 
+    /// Нові дизайни (WAT-75): рядок-перемикач тримає висоту сам, підпис — як `.li` макетів.
+    private var isClassic: Bool { theme.design == .classic }
+
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            WTSectionLabel(title)
-            WTCard {
-                VStack(alignment: .leading, spacing: 0) { content() }
-            }
-        }
+        WTSettingsSection(title, content: content)
     }
 
     private static func interval(_ minutes: Int) -> String {

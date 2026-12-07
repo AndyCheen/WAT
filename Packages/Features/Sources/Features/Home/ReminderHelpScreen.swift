@@ -7,6 +7,8 @@ enum ReminderHelpPresenter {
     static let glyph = "🔕"
     static let title = "Нагадувань забагато?"
     static let subtitle = "За тиждень вони майже не допомагали — воду ти записуєш і без них. Залишимо лише потрібне?"
+    /// Без питання в кінці: у нових дизайнах відповіді — радіо під текстом, питання — сам заголовок.
+    static let designedSubtitle = "За тиждень вони майже не допомагали — воду ти записуєш і без них."
     static let rarer = "Рідше й без повторних"
     static let checkpointsOnly = "Лише чекпоінти й вечір"
     static let keep = "Лишити як є"
@@ -27,8 +29,50 @@ enum ReminderHelpPresenter {
 struct ReminderHelpScreen: View {
     @Environment(\.wtTheme) private var theme
     let model: HomeViewModel
+    /// Нові дизайни: три відповіді — радіо, рішення — «Готово» (макет: «Три варіанти — радіо в одній картці»).
+    @State private var choice: NotificationService.ReminderHelpChoice = .rarer
 
     var body: some View {
+        if theme.design == .classic { classic } else { designed }
+    }
+
+    private var designed: some View {
+        ZStack {
+            theme.screen.ignoresSafeArea()
+            VStack(alignment: .leading, spacing: 0) {
+                WTOutlineIconButton(.close) { model.dismissSheet() }
+                    .accessibilityLabel("Закрити")
+                    .accessibilityIdentifier("reminderHelp.close")
+                WTIllustration(.phone)
+                    .frame(maxWidth: 270)
+                    .frame(maxWidth: .infinity)
+                    .layoutPriority(-1)
+                    .wtStoryAppear(pop: true)
+                Spacer(minLength: 0)
+                WTDecisionHeader(title: ReminderHelpPresenter.title, text: ReminderHelpPresenter.designedSubtitle,
+                                 identifier: "reminderHelp")
+                WTSettingsGroup {
+                    radio(.rarer, ReminderHelpPresenter.rarer, id: "rarer")
+                    WTDivider()
+                    radio(.checkpointsOnly, ReminderHelpPresenter.checkpointsOnly, id: "checkpointsOnly")
+                    WTDivider()
+                    radio(.keep, ReminderHelpPresenter.keep, id: "keep")
+                }
+                .padding(.vertical, WTSpacing.todaySectionGap)
+                WTPrimaryButton("Готово") { model.answerReminderHelp(choice) }
+                    .accessibilityIdentifier("reminderHelp.done")
+            }
+            .padding(.horizontal, WTSpacing.screenSide)
+            .padding(.bottom, WTSpacing.screenBottom)
+        }
+    }
+
+    private func radio(_ value: NotificationService.ReminderHelpChoice, _ title: String, id: String) -> some View {
+        WTRadioRow(title, isOn: choice == value) { choice = value }
+            .accessibilityIdentifier("reminderHelp.\(id)")
+    }
+
+    private var classic: some View {
         ZStack {
             theme.screen.ignoresSafeArea()
             WTBubbles().ignoresSafeArea()

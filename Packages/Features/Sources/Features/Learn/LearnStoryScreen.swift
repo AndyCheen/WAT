@@ -52,12 +52,20 @@ public struct LearnStoryScreen: View {
             switch slide.kind {
             case .cover:
                 kicker(slide.kicker, style: slide.style)
-                visual(slide.visual)
+                Group {
+                    if isClassic {
+                        visual(slide.visual)
+                    } else {
+                        // `#learn` макетів: ілюстрація на пів екрана замість краплі.
+                        WTIllustration(LearnLibraryPresenter.illustration(model.story))
+                            .padding(.horizontal, -10)
+                    }
+                }
                     .frame(maxHeight: 330)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .wtStoryAppear(delay: 0.1)
                 Text(slide.title)
-                    .font(WTFont.display(38, .heavy))
+                    .font(isClassic ? WTFont.display(38, .heavy) : WTFont.display(40, .bold))
                     .fixedSize(horizontal: false, vertical: true)
                     .wtStoryAppear(delay: 0.3)
                     .accessibilityIdentifier("learn.headline")
@@ -112,10 +120,17 @@ public struct LearnStoryScreen: View {
 
             case let .quiz(isTrue, explanation):
                 kicker(slide.kicker, style: slide.style)
-                visual(slide.visual).frame(height: 150).frame(maxWidth: .infinity).padding(.vertical, 12)
-                quizCard(slide.title, isTrue: isTrue, explanation: explanation, at: index)
-                    .wtStoryAppear(delay: 0.15)
-                Spacer(minLength: 12)
+                if isClassic {
+                    visual(slide.visual).frame(height: 150).frame(maxWidth: .infinity).padding(.vertical, 12)
+                    quizCard(slide.title, isTrue: isTrue, explanation: explanation, at: index)
+                        .wtStoryAppear(delay: 0.15)
+                    Spacer(minLength: 12)
+                } else {
+                    Spacer(minLength: 12)
+                    flipQuiz(slide.title, isTrue: isTrue, explanation: explanation, at: index)
+                        .wtStoryAppear(delay: 0.15)
+                    Spacer(minLength: 12)
+                }
                 sourceLine(slide.source, style: slide.style)
 
             case let .quizScore(button, destination):
@@ -212,6 +227,69 @@ public struct LearnStoryScreen: View {
         .accessibilityIdentifier(value ? "learn.quiz.true" : "learn.quiz.myth")
     }
 
+    /// Вікторина нових дизайнів (`#learn` макетів, «картка перевертається»): твердження на картці, відповідь — дві
+    /// рівноцінні пігулки під нею, пояснення — на звороті інверсної картки.
+    private func flipQuiz(_ statement: String, isTrue: Bool, explanation: String, at index: Int) -> some View {
+        let answer = model.answers[index]
+        let correct = answer == isTrue
+        return VStack(spacing: WTSpacing.overviewGap) {
+            WTLearnFlipCard(flipped: answer != nil) {
+                VStack(alignment: .leading, spacing: 0) {
+                    WTOverline("Міф чи правда?")
+                    Spacer(minLength: WTSpacing.overviewGap)
+                    Text(statement)
+                        .font(WTFont.display(30, .bold))
+                        .foregroundStyle(theme.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("learn.headline")
+                    Spacer(minLength: WTSpacing.overviewGap)
+                    Text("Обери відповідь нижче")
+                        .font(WTFont.text(12, .regular))
+                        .foregroundStyle(theme.textMuted)
+                }
+                .padding(Self.quizPadding)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(height: Self.quizHeight)
+                .background(theme.card, in: RoundedRectangle(cornerRadius: WTRadius.card, style: .continuous))
+            } back: {
+                let ink = theme.onInverseColor
+                VStack(alignment: .leading, spacing: 0) {
+                    WTOverline(correct ? "✓ Правильно" : "Не зовсім", color: ink.opacity(0.7))
+                        .accessibilityIdentifier("learn.quiz.result")
+                    Spacer(minLength: WTSpacing.overviewGap)
+                    Text(isTrue ? "Це правда" : "Це міф")
+                        .font(WTFont.display(30, .bold))
+                        .foregroundStyle(ink)
+                    Text(explanation)
+                        .font(WTFont.text(14, .regular))
+                        .foregroundStyle(ink.opacity(0.7))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 14)
+                    Spacer(minLength: WTSpacing.overviewGap)
+                    Text("Тапни праворуч — далі")
+                        .font(WTFont.text(12, .regular))
+                        .foregroundStyle(ink.opacity(0.7))
+                }
+                .padding(Self.quizPadding)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(height: Self.quizHeight)
+                .background(theme.inverseColor, in: RoundedRectangle(cornerRadius: WTRadius.card, style: .continuous))
+            }
+            WTQuizAnswers(options: [.init(title: "Міф", value: false, identifier: "learn.quiz.myth"),
+                                    .init(title: "Правда", value: true, identifier: "learn.quiz.true")],
+                          selected: answer) { model.answer($0, at: index) }
+        }
+        .wtFeedback(trigger: answer) { value in
+            guard let value else { return nil }
+            return value == isTrue ? .goalReached : .tap
+        }
+    }
+
+    private static let quizHeight: CGFloat = 300
+    private static let quizPadding: CGFloat = 28
+
+    private var isClassic: Bool { theme.design == .classic }
+
     // MARK: - Фініш
 
     private var finish: some View {
@@ -221,7 +299,7 @@ public struct LearnStoryScreen: View {
         return VStack(spacing: 0) {
             ZStack {
                 Circle().fill(theme.accent.opacity(0.18)).frame(width: 108, height: 108)
-                WTIcons.check(color: .white, size: 36)
+                WTIcons.check(color: theme.onAccent, size: 36)
                     .frame(width: 84, height: 84)
                     .background(theme.accent, in: Circle())
             }
@@ -265,11 +343,15 @@ public struct LearnStoryScreen: View {
     private func nextRow(_ next: LearnStory) -> some View {
         Button { model.open(next) } label: {
             HStack(spacing: 14) {
-                Text(next.emoji)
-                    .font(.system(size: 26))
-                    .frame(width: 56, height: 56)
-                    .background(WTStoryBackground(style: next.shelf.style))
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                if isClassic {
+                    Text(next.emoji)
+                        .font(.system(size: 26))
+                        .frame(width: 56, height: 56)
+                        .background(WTStoryBackground(style: next.shelf.style))
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                } else {
+                    WTThumb(WTGlyph.icon(for: next.emoji))
+                }
                 VStack(alignment: .leading, spacing: 1) {
                     Text("ДАЛІ").font(WTFont.text(11, .black)).tracking(0.5).foregroundStyle(theme.textMuted)
                     Text(next.title).font(WTFont.text(16, .heavy)).foregroundStyle(theme.textPrimary)
@@ -352,17 +434,22 @@ public struct LearnStoryScreen: View {
 
     // MARK: - Будівельні блоки
 
+    @ViewBuilder
     private func kicker(_ text: String, style: WTStoryStyle) -> some View {
-        Text(text.uppercased())
-            .font(WTFont.text(13, .black))
-            .tracking(0.6)
-            .foregroundStyle(style.isOnColor ? Color.white.opacity(0.8) : theme.textMuted)
-            .wtStoryAppear()
+        if isClassic {
+            Text(text.uppercased())
+                .font(WTFont.text(13, .black))
+                .tracking(0.6)
+                .foregroundStyle(style.isOnColor ? Color.white.opacity(0.8) : theme.textMuted)
+                .wtStoryAppear()
+        } else {
+            WTOverline(text).wtStoryAppear()
+        }
     }
 
     private func headline(_ text: String) -> some View {
         Text(text)
-            .font(WTFont.display(28, .heavy))
+            .font(isClassic ? WTFont.display(28, .heavy) : WTFont.display(30, .bold))
             .fixedSize(horizontal: false, vertical: true)
             .wtStoryAppear(delay: 0.1)
             .accessibilityIdentifier("learn.headline")
@@ -370,7 +457,8 @@ public struct LearnStoryScreen: View {
 
     private func paragraph(_ text: String, style: WTStoryStyle, muted: Bool = false) -> some View {
         Text(text)
-            .font(WTFont.text(muted ? 15 : 17, .bold))
+            // `.body` макетів нових дизайнів — звичайна вага: жирний абзац там читався б як другий заголовок.
+            .font(WTFont.text(muted ? 15 : 17, isClassic ? .bold : .regular))
             .foregroundStyle(style.isOnColor ? Color.white.opacity(0.92) : muted ? theme.textMuted : theme.textPrimary)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -426,11 +514,23 @@ public struct LearnStoryScreen: View {
         if let source { LearnSourceLine(source: source, onColor: style.isOnColor) }
     }
 
+    @ViewBuilder
     private func actionButton(_ title: String, style: WTStoryStyle, action: @escaping () -> Void) -> some View {
+        if isClassic {
+            classicActionButton(title, style: style, action: action)
+        } else {
+            // Останній слайд — одна дія, темна пігулка (`.btn.b-dark` макетів).
+            WTPrimaryButton(title, action: action)
+                .accessibilityIdentifier("learn.action")
+                .wtStoryAppear(delay: 0.6)
+        }
+    }
+
+    private func classicActionButton(_ title: String, style: WTStoryStyle, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
                 .font(WTFont.display(18, .semibold))
-                .foregroundStyle(style.isOnColor ? theme.waterDeep : .white)
+                .foregroundStyle(style.isOnColor ? theme.waterDeep : style == .learnWarm ? WTColor.onInk : theme.onAccent)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 17)
                 .background(style.isOnColor ? Color.white : style == .learnWarm ? WTColor.orange : theme.accent,

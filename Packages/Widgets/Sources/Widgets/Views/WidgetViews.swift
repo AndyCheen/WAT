@@ -34,8 +34,12 @@ public struct TodayWidgetView: View {
     public init(_ content: WidgetContent) { self.content = content }
 
     public var body: some View {
+        if theme.design != .classic { DesignedTodayWidget(content: content) } else { classic }
+    }
+
+    private var classic: some View {
         let day = content.day
-        VStack(spacing: 0) {
+        return VStack(spacing: 0) {
             HStack {
                 WidgetCaption(text: "Сьогодні")
                 Spacer(minLength: 4)
@@ -554,7 +558,7 @@ public struct ButtonWidgetView: View {
                             Text("+" + WidgetPresenter.number(first, unit: day.unit)).font(WTFont.number(28))
                             Text(WidgetPresenter.unitWord(first, unit: day.unit)).font(WTFont.text(12, .heavy)).opacity(0.9)
                         }
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(theme.isTinted ? Color.white : theme.onAccent)
                     }
                     .frame(width: 96, height: 96)
                 }
@@ -576,9 +580,13 @@ public struct ProgressWidgetView: View {
     public init(_ content: WidgetContent) { self.content = content }
 
     public var body: some View {
+        if theme.design != .classic { DesignedProgressWidget(content: content) } else { classic }
+    }
+
+    private var classic: some View {
         let snapshot = content.snapshot
         // Дві половини — два переходи (SPEC-QUESTS §9.3): рівень і серія — у «Прогрес», завдання — на головний.
-        HStack(spacing: 12) {
+        return HStack(spacing: 12) {
             Link(destination: WidgetLink.progress.url) {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 8) {
@@ -667,7 +675,8 @@ private struct LevelBadge: View {
     let size: CGFloat
 
     var body: some View {
-        WTLevelDrop(level: level, color: theme.isTinted ? Color.white.opacity(0.3) : theme.accent, size: size)
+        WTLevelDrop(level: level, color: theme.isTinted ? Color.white.opacity(0.3) : theme.accent,
+                    ink: theme.isTinted ? .white : theme.onAccent, size: size)
             .widgetAccentable(!theme.isTinted)
     }
 }
@@ -726,6 +735,201 @@ private struct QuestLine: View {
                 .foregroundStyle(theme.textMuted)
         }
         .padding(.vertical, 2)
+    }
+}
+
+// MARK: - Нові дизайни (WAT-75, секція «Віджети» макетів)
+
+/// «Склянка» S: «Сьогодні», велике число, склянка з водою й синя «+» на склянку людини. Поки видно «Скасувати» —
+/// та сама панель, що в класичних віджетах.
+private struct DesignedTodayWidget: View {
+    @Environment(\.wtTheme) private var theme
+    let content: WidgetContent
+
+    var body: some View {
+        let day = content.day
+        let volume = WidgetPresenter.bigVolume(day.countedMl, unit: day.unit)
+        let glass = content.snapshot.glassMl
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Сьогодні")
+                .font(WTFont.text(12, .regular))
+                .foregroundStyle(theme.textMuted)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(volume.number)
+                    .font(WTFont.number(30, .semibold))
+                    .foregroundStyle(theme.textPrimary)
+                    .contentTransition(.numericText())
+                    .invalidatableContent()
+                Text(volume.unit)
+                    .font(WTFont.text(12, .regular))
+                    .foregroundStyle(theme.textMuted)
+            }
+            .padding(.top, 2)
+            Spacer(minLength: 0)
+            if let undo = day.undo {
+                UndoPanel(undo: undo, compact: true, unit: content.snapshot.volumeUnit)
+            } else {
+                HStack(alignment: .bottom) {
+                    WidgetVessel(fraction: day.fraction)
+                        .frame(width: 44, height: 56)
+                    Spacer(minLength: 0)
+                    WidgetActionButton(.add(ml: glass, source: .widget)) {
+                        Image(systemName: "plus")
+                            .font(.system(size: 20, weight: .semibold))
+                            .foregroundStyle(theme.onAccent)
+                            .frame(width: 48, height: 48)
+                            .background(theme.accent, in: Circle())
+                            .widgetAccentable()
+                    }
+                    .accessibilityLabel("Додати \(WidgetPresenter.addTitle(glass, unit: day.unit))")
+                }
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .wtWidgetContainer { theme.card }
+    }
+}
+
+/// Склянка макета: контур чорнилом і вода кольору акценту до частки норми.
+private struct WidgetVessel: View {
+    @Environment(\.wtTheme) private var theme
+    let fraction: Double
+
+    var body: some View {
+        ZStack {
+            VesselShape()
+                .fill(theme.chip)
+            VesselShape()
+                .fill(theme.accent)
+                .mask(alignment: .bottom) {
+                    GeometryReader { proxy in
+                        Rectangle()
+                            .frame(height: proxy.size.height * max(0, min(1, fraction)))
+                            .frame(maxHeight: .infinity, alignment: .bottom)
+                    }
+                }
+                .widgetAccentable()
+            VesselShape()
+                .stroke(theme.textPrimary, style: StrokeStyle(lineWidth: 2, lineJoin: .round))
+        }
+    }
+
+    /// Трапеція склянки: дно вужче за вінця на чверть.
+    private struct VesselShape: Shape {
+        func path(in rect: CGRect) -> Path {
+            let inset = rect.width * 0.12
+            var path = Path()
+            path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX - inset, y: rect.maxY))
+            path.addLine(to: CGPoint(x: rect.minX + inset, y: rect.maxY))
+            path.closeSubpath()
+            return path
+        }
+    }
+}
+
+/// «Прогрес» M: ліворуч рівень, XP і смуга до наступного, праворуч — до трьох завдань з колами `.qc` макета.
+/// Половини — ті самі два переходи, що в класичному (SPEC-QUESTS §9.3).
+private struct DesignedProgressWidget: View {
+    @Environment(\.wtTheme) private var theme
+    let content: WidgetContent
+
+    var body: some View {
+        let level = content.snapshot.level
+        HStack(spacing: 16) {
+            Link(destination: WidgetLink.progress.url) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Рівень \(level.level)")
+                        .font(WTFont.text(12, .regular))
+                        .foregroundStyle(theme.textMuted)
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text("\(level.xpIntoLevel)")
+                            .font(WTFont.number(30, .semibold))
+                            .foregroundStyle(theme.textPrimary)
+                        Text("XP")
+                            .font(WTFont.text(12, .regular))
+                            .foregroundStyle(theme.textMuted)
+                    }
+                    .padding(.top, 2)
+                    Spacer(minLength: 0)
+                    WidgetBar(fraction: level.fraction)
+                    Text(WidgetPresenter.nextLevelLine(level))
+                        .font(WTFont.text(12, .regular))
+                        .foregroundStyle(theme.textMuted)
+                        .padding(.top, 6)
+                }
+                .frame(width: 120, alignment: .leading)
+                .frame(maxHeight: .infinity, alignment: .topLeading)
+                .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("widget.progress.level")
+            Rectangle().fill(theme.line).frame(width: 1)
+            Link(destination: WidgetLink.home.url) {
+                quests
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("widget.progress.quests")
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .wtWidgetContainer { theme.card }
+    }
+
+    @ViewBuilder
+    private var quests: some View {
+        let day = content.day
+        if day.questsAreCurrent {
+            let rows = WidgetPresenter.designedQuests(content.snapshot, at: day.date, calendar: day.calendar,
+                                                      format: day.timeFormat)
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                    if index > 0 { Spacer(minLength: 4) }
+                    HStack(spacing: 10) {
+                        QuestCircle(isDone: row.isDone)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(row.title)
+                                .font(WTFont.text(13, .semibold))
+                                .foregroundStyle(theme.textPrimary)
+                            if let detail = row.detail {
+                                Text(detail)
+                                    .font(WTFont.text(12, .regular))
+                                    .foregroundStyle(theme.textMuted)
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            Text("Нові завдання — у застосунку")
+                .font(WTFont.text(13, .regular))
+                .foregroundStyle(theme.textMuted)
+                .lineLimit(2)
+                .frame(maxHeight: .infinity)
+        }
+    }
+}
+
+/// Коло завдання `.qc`: порожнє — контур, виконане — інверсне з галочкою.
+private struct QuestCircle: View {
+    @Environment(\.wtTheme) private var theme
+    let isDone: Bool
+
+    var body: some View {
+        ZStack {
+            if isDone {
+                Circle().fill(theme.inverseColor)
+                Image(systemName: "checkmark")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(theme.onInverseColor)
+            } else {
+                Circle().strokeBorder(theme.textMuted, lineWidth: 1.5)
+            }
+        }
+        .frame(width: 20, height: 20)
     }
 }
 
@@ -853,7 +1057,12 @@ public struct TodayCircularView: View {
         Gauge(value: content.day.fraction) {
             Image(systemName: "drop.fill")
         } currentValueLabel: {
-            Text("\(content.day.percent)%").font(.system(size: 15, weight: .bold, design: .rounded))
+            // Нові дизайни (WAT-75): у кільці — лише крапля, як у макеті екрана блокування.
+            if WTDesign.active != .classic {
+                Image(systemName: "drop.fill").font(.system(size: 20))
+            } else {
+                Text("\(content.day.percent)%").font(.system(size: 15, weight: .bold, design: .rounded))
+            }
         }
         .gaugeStyle(.accessoryCircularCapacity)
         .widgetAccentable()
@@ -881,8 +1090,34 @@ public struct DayPartRectangularView: View {
 
     public var body: some View {
         let part = WidgetPresenter.part(content.day, xp: content.snapshot.dayPartXp)
+        if WTDesign.active != .classic {
+            designed(part)
+        } else {
+            classic(part)
+        }
+    }
+
+    /// Нові дизайни (WAT-75): «1 / 2.0 л», смуга й «До 17:00 — ще 350 мл» — рядки макета.
+    private func designed(_ part: WidgetPresenter.Part) -> some View {
+        let day = content.day
+        return VStack(alignment: .leading, spacing: 4) {
+            Text(WidgetPresenter.ringVolume(countedMl: day.countedMl, goalMl: day.goalMl, unit: day.unit))
+                .font(.system(size: 14, weight: .bold))
+            Gauge(value: day.fraction) { EmptyView() }
+                .gaugeStyle(.accessoryLinearCapacity)
+                .widgetAccentable()
+            Text(WidgetPresenter.lockLine(part, format: day.timeFormat))
+                .font(.system(size: 12, weight: .regular))
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .containerBackground(for: .widget) { Color.clear }
+    }
+
+    private func classic(_ part: WidgetPresenter.Part) -> some View {
         let deadline = part.deadlineMinute.map { " · до \(DayPartPresenter.clock($0, content.day.timeFormat))" } ?? ""
-        VStack(alignment: .leading, spacing: 2) {
+        return VStack(alignment: .leading, spacing: 2) {
             Text(part.caption.uppercased() + (part.kind == .pending ? deadline : ""))
                 .font(.system(size: 11, weight: .semibold, design: .rounded))
                 .opacity(0.8)

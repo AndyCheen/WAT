@@ -33,10 +33,20 @@ public struct WTSectionLabel: View {
     }
 
     public var body: some View {
-        Text(title)
-            .font(WTFont.text(size, .heavy))
-            .tracking(0.3)
-            .foregroundStyle(color ?? theme.textMuted)
+        if theme.design == .classic {
+            Text(title)
+                // Надрядок: у «Графітах» — моноширинний (WAT-70).
+                .font(WTFont.overline(size, .heavy))
+                .tracking(0.3)
+                .foregroundStyle(color ?? theme.textMuted)
+        } else {
+            // `.over` макетів: 12, напівжирний, розрідження .07em, великими літерами.
+            Text(title.uppercased())
+                .font(WTFont.overline(12, .semibold))
+                .tracking(0.84)
+                .foregroundStyle(color ?? theme.textMuted)
+                .padding(.horizontal, 4)
+        }
     }
 }
 
@@ -114,18 +124,79 @@ public struct WTPrimaryButton: View {
 
     public var body: some View {
         Button(action: action) {
-            Text(title)
-                .font(WTFont.display(18, .semibold))
-                .foregroundStyle(isEnabled ? .white : theme.textMuted)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 17)
-                .background(
-                    isEnabled ? (background ?? theme.accent) : theme.chip,
-                    in: RoundedRectangle(cornerRadius: WTRadius.primaryButton, style: .continuous)
-                )
+            if theme.design == .classic {
+                Text(title)
+                    .font(WTFont.display(18, .semibold))
+                    .foregroundStyle(isEnabled ? theme.onAccent : theme.textMuted)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 17)
+                    .background(
+                        isEnabled ? (background ?? theme.accent) : theme.chip,
+                        in: RoundedRectangle(cornerRadius: WTRadius.primaryButton, style: .continuous)
+                    )
+            } else {
+                // Нові дизайни (WAT-75, `.btn.b-dark` макетів): головна дія — темна пігулка. Синя кнопка лишається
+                // тільки для порцій (`WTWideButton`) — вода й рішення не мають виглядати однаково.
+                Text(title)
+                    .font(WTFont.text(16, .semibold))
+                    .foregroundStyle(isEnabled ? (background == nil ? theme.onInverseColor : theme.onAccent) : theme.textMuted)
+                    .frame(maxWidth: .infinity, minHeight: WTSpacing.pillHeight)
+                    .background(isEnabled ? (background ?? theme.inverseColor) : theme.chip, in: Capsule())
+            }
         }
         .buttonStyle(WTPressStyle())
         .disabled(!isEnabled)
+    }
+}
+
+/// Кругла темна кнопка з лінійним значком (`.fab` макетів нових дизайнів): «Далі» онбордингу, «Читати» в «Знаннях».
+public struct WTFab: View {
+    @Environment(\.wtTheme) private var theme
+    private let icon: WTLineIconName
+    private let side: CGFloat
+    private let isAccent: Bool
+    private let action: () -> Void
+
+    /// - Parameter isAccent: синя — на інверсній картці темна зливалась би з тлом.
+    public init(_ icon: WTLineIconName, side: CGFloat = WTSpacing.fab, isAccent: Bool = false,
+                action: @escaping () -> Void) {
+        self.icon = icon
+        self.side = side
+        self.isAccent = isAccent
+        self.action = action
+    }
+
+    public var body: some View {
+        let ink = isAccent ? theme.onAccent : theme.onInverseColor
+        Button(action: action) {
+            WTLineIcon(icon, size: side * 0.38, color: ink, lineWidth: 1.8, filled: icon == .play)
+                .frame(width: side, height: side)
+                .background(isAccent ? theme.accent : theme.inverseColor, in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(WTPressStyle())
+    }
+}
+
+/// Тиха текстова дія під пігулкою (`.b-link` / `.lnk` макетів): «Не зараз», «Пропустити».
+public struct WTLinkButton: View {
+    @Environment(\.wtTheme) private var theme
+    private let title: String
+    private let isMuted: Bool
+    private let action: () -> Void
+
+    public init(_ title: String, isMuted: Bool = false, action: @escaping () -> Void) {
+        self.title = title
+        self.isMuted = isMuted
+        self.action = action
+    }
+
+    public var body: some View {
+        Button(title, action: action)
+            .font(WTFont.text(15, .semibold))
+            .foregroundStyle(isMuted ? theme.textMuted : theme.textPrimary)
+            .frame(minHeight: 44)
+            .buttonStyle(WTPressStyle())
     }
 }
 
@@ -146,7 +217,7 @@ public struct WTQuickButton: View {
         Button(action: action) {
             Text(title)
                 .font(WTFont.display(16, .semibold))
-                .foregroundStyle(isAccent ? .white : theme.textButton)
+                .foregroundStyle(isAccent ? theme.onAccent : theme.textButton)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 15)
                 .background(
@@ -175,7 +246,7 @@ public struct WTChip: View {
         Button(action: action) {
             Text(title)
                 .font(WTFont.text(14, .bold))
-                .foregroundStyle(isSelected ? .white : theme.textPrimary)
+                .foregroundStyle(isSelected ? theme.onAccent : theme.textPrimary)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
                 .background(isSelected ? theme.accent : theme.chip, in: Capsule())
@@ -230,8 +301,9 @@ public struct WTToggle: View {
                 Capsule()
                     .fill(isOn ? theme.accent : theme.dotOff)
                     .frame(width: 52, height: 31)
+                // На світлому акценті «Графіту» темної теми білий кружок зливався б із доріжкою.
                 Circle()
-                    .fill(.white)
+                    .fill(isOn ? theme.onAccent : .white)
                     .frame(width: 25, height: 25)
                     .wtShadow(.knob)
                     .padding(.horizontal, 3)
@@ -259,12 +331,45 @@ public struct WTSegmentedTabs: View {
     }
 
     public var body: some View {
+        if theme.design == .classic { classic } else { chips }
+    }
+
+    /// Нові дизайни (WAT-75, екран «Сповіщення» макетів): режими — малі чипи в самому рядку, обраний — інверсний.
+    /// Не влазять у ширину — гортаються вбік, а не стискаються.
+    private var chips: some View {
+        let row = HStack(spacing: 6) {
+            ForEach(Array(titles.enumerated()), id: \.offset) { index, title in
+                let isOn = index == selection
+                Button { onSelect(index) } label: {
+                    Text(title)
+                        .font(WTFont.text(13, .semibold))
+                        .foregroundStyle(isOn ? theme.onInverseColor : theme.textMuted)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .padding(.horizontal, 14)
+                        .frame(height: WTSpacing.chipSmall)
+                        .background(isOn ? theme.inverseColor : .clear, in: Capsule())
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(WTPressStyle())
+                .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
+            }
+        }
+        return ViewThatFits(in: .horizontal) {
+            row.frame(maxWidth: .infinity, alignment: .leading)
+            ScrollView(.horizontal, showsIndicators: false) { row }
+        }
+        .animation(WTAnimation.fade, value: selection)
+        .wtFeedback(.toggle, trigger: selection)
+    }
+
+    private var classic: some View {
         HStack(spacing: filled ? 8 : 6) {
             ForEach(Array(titles.enumerated()), id: \.offset) { index, title in
                 Button { onSelect(index) } label: {
                     Text(title)
                         .font(WTFont.display(filled ? 14 : 13, .semibold))
-                        .foregroundStyle(index == selection ? .white : theme.textPrimary)
+                        .foregroundStyle(index == selection ? theme.onAccent : theme.textPrimary)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, filled ? 10 : 10)
                         .background(
@@ -328,7 +433,7 @@ public struct WTChipTabs: View {
                     Button { onSelect(option.id) } label: {
                         Text(option.title)
                             .font(WTFont.display(14, .semibold))
-                            .foregroundStyle(isSelected ? .white : theme.textPrimary)
+                            .foregroundStyle(isSelected ? theme.onAccent : theme.textPrimary)
                             .padding(.horizontal, 14)
                             .frame(height: 36)
                             .background(isSelected ? theme.accent : theme.chip, in: Capsule())
@@ -384,7 +489,7 @@ public struct WTFilterButton: View {
                     Button(action: onOpen) {
                         Text(activeTitle)
                             .font(WTFont.text(13, .bold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(theme.onAccent)
                             .padding(.leading, 14)
                             .padding(.trailing, 6)
                             .frame(height: 36)
@@ -396,7 +501,7 @@ public struct WTFilterButton: View {
                     .accessibilityIdentifier(identifier)
 
                     Button(action: onClear) {
-                        WTIcons.close(color: .white.opacity(0.85), size: 11)
+                        WTIcons.close(color: theme.onAccent.opacity(0.85), size: 11)
                             .frame(width: 28, height: 36)
                             .padding(.trailing, 4)
                             .contentShape(Rectangle())
@@ -433,6 +538,26 @@ public struct WTNavBar: View {
     }
 
     public var body: some View {
+        if theme.design == .classic { classic } else { stacked }
+    }
+
+    /// Нові дизайни (WAT-75, `.nav` + `.h1` макетів): кнопка «назад» з обведенням, під нею — великий заголовок
+    /// ліворуч, як у вкладок.
+    private var stacked: some View {
+        VStack(alignment: .leading, spacing: WTSpacing.todayGap) {
+            if let onBack {
+                WTOutlineIconButton(.arrowBack, action: onBack)
+                    .accessibilityLabel("Назад")
+                    .accessibilityIdentifier("nav.back")
+                    // Коло 40 у рамці 44 — вирівнюємо саме коло з краєм тексту.
+                    .padding(.leading, -2)
+            }
+            if let title { WTTabTitle(title) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var classic: some View {
         HStack {
             if let onBack {
                 WTCircleButton(size: 38, action: onBack) {

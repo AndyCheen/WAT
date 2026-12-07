@@ -19,7 +19,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 make project        # xcodegen generate
 make build          # збірка в симулятор (пінить -derivedDataPath DerivedData)
-make test-packages  # 966 unit-тестів 10 пакетів (+19 аудиту на вимогу), без симулятора — швидкий цикл
+make test-packages  # 1023 unit-тести 10 пакетів (+19 аудиту на вимогу), без симулятора — швидкий цикл
 make test-ui        # 74 e2e-сценарії (XCUITest) у симуляторі
 make test           # обидва набори
 make install        # build + встановити й запустити в booted-симуляторі
@@ -369,6 +369,52 @@ Features → Widgets → DesignSystem → Core
   (`WTStoryStyle`), ілюстрації — `WTScene*` з «чорнилом» `WTLearnInk`. Прихованої верхньої панелі не має бути в дереві
   доступності — не лише прозорої (друге «Пропустити» ламало e2e).
 
+### Дизайни (WAT-70, WAT-71)
+
+- Той самий застосунок у кількох стилях — щоб порівняти їх у живому користуванні на тих самих даних (рішення від
+  06.12.2026). `WTDesign` (`DesignSystem/Design.swift`): «Поточний» і три з `Design/Styles/` — `Monochrome.html`,
+  `Graphite.html`, `GraphiteBlue.html`. Перемикач — «Режим розробника» → «Дизайн», вибір — `DeveloperSettings.design`
+  (живе між запусками; під `--uitest-*` сховище тимчасове — e2e завжди на «Поточному»), у віджет — знімком (`designRaw`).
+- `WTDesign.active` — **глобальний**, не в `Environment`: статичні `WTColor`, `WTFont`, `WTShadow.card`, `WTRadius.button`
+  кличуть сотні місць. Ставить його `AppServices` (у віджеті — `SnapshotTimeline.entry`) **до** побудови дерева, зміну
+  дерево бачить через `.id(services.design)` у `RootView` — перебудову з нуля, стек екранів лишається.
+- Новий дизайн — `case` і його `WTDesignTones` (імена як у CSS макетів): тема — `WTTheme.make(_:dark:)`, фіксовані кольори —
+  `WTColor` через `designed(_:)`, шрифт — Manrope на все (`WTFont.Family.manrope`), надрядки «Графітів» — IBM Plex Mono
+  (`WTFont.overline`). Шрифти — `App/Resources/Fonts`, у `UIAppFonts` обох цілей.
+- **Будова** (WAT-72): нижня панель «Сьогодні · Статистика · Прогрес · Знання» — `WTDesign.hasTabBar`, `AppTab` і
+  `tabRoot` у `RootView`. Вкладка — корінь стека, решта екранів лягає поверх без панелі. Маршрут-вкладку
+  (`stats` / `progress` / `learn`) зі сповіщення, віджета чи `--start-screen` перекладає в вкладку `RootView.split`,
+  з головного — `open(_:)`; на вкладці ці екрани без «назад» (`onBack: nil`). Вікно поверх вкладки ховає панель —
+  `.wtHidesTabBar(_:)` (інакше вона лягла б на кнопку дії). `WTSheet` у нових дизайнах — сторінка на весь екран із ✕.
+- **Значки** (WAT-72): лінійні з макетів — `WTLineIcon` / `WTLineIconName`, шляхи SVG тими самими рядками
+  (`LineIconCatalog.swift`, розбір — `SVGPath`). `WTIcons` у нових дизайнах малюють їх замість SF Symbols. Емодзі
+  досягнень, призів і шляху рівнів — `WTGlyph`: каталоги лишаються з емодзі, значок — з таблиці в `Glyph.swift`;
+  нове емодзі в каталозі без рядка там ламає `DesignStructureTests`.
+- **«Сьогодні»** (WAT-73): у `HomeScreen` дві розкладки — `theme.design == .classic` чи ні; модель і дії спільні.
+  Циферблат доби — `WTDayDial` (лише малює), що малювати — чиста `DayDialPresenter`: дуги — ті самі `GoalBlock`, «ще N
+  мл до …» — тими самими числами, що капсула й чекпоінт (до 90 % цілі, вгору до 50). Чипи — `WTAmountChips`, кнопка —
+  `WTWideButton`: чип лише обирає, вибір — позиція (дублі кнопок дозволені) в `UserProfile.selectedPortionIndex`
+  (`HydrationService.selectedPortionIndex()`, типово середня). Виконані завдання лишаються в списку з галочкою
+  (`questBlock(showCompleted: true)`), рівня в шапці немає — крапка нових досягнень на вкладці «Прогрес». Картка
+  несподіваного й тост у нових дизайнах — інверсні (`theme.inverseColor`), тост — угорі.
+- **«Статистика», «Прогрес», «Календар»** (WAT-74): так само дві розкладки в `StatsScreen` і `ProgressScreen`; що й якими
+  словами — `StatsOverviewPresenter`, `CalendarPresenter`, `ProgressOverviewPresenter`, малюють `WT*` з
+  `Components/Overview.swift`. «Місяць» — `VolumeChartMode.days30` (поточний дизайн лишає свої три —
+  `VolumeChartMode.classic`); середнє — лише завершені дні з порціями. «Рівномірність» — ті самі блоки, що дуги циферблата,
+  «ще N» — до 90 % цілі. «Типової доби» в макетах немає — вона лише в поточному дизайні. «Календар» — екран
+  (`AppRoute.calendar`, `--start-screen calendar`) замість шторки серії: з пігулки «Сьогодні», рядків «Календар» і серії;
+  заморожені дні — `GamificationService.frozenDays()`, жива серія — `AppServices.liveStreakDays`. Значки досягнень на
+  «Прогресі» — три останні відкриті й найближче з прогресом, не вітрина 3f (та ставить попереду ті, що в процесі).
+- **«Знання», налаштування, онбординг, віджети** (WAT-75). Бібліотека — одна обкладинка-ілюстрація (незакінчена історія
+  чи перша непрочитана; усе прочитано — немає), полиці — чипи `WTAmountChips` (`learn.shelf.*`), рядки з
+  мініатюрою; тексти й картинка — `LearnLibraryPresenter`. «Налаштування» й «Сповіщення» — `WTSettingsSection` /
+  `WTSettingsGroup` (у поточному дизайні — та сама `WTCard`). Вікна-рішення («Графік дня», «Нагадувань забагато?») —
+  `WTDecisionHeader` з ілюстрацією, вибір — `WTRadioRow`, дія — лише «Готово». Онбординг — `OnboardingDesignedView`
+  (смуги кроків, «Крок N з M», круглий `WTFab` «далі»), тіло кроків — той самий `OnboardingStepBody`. Віджети: «Склянка»
+  (S), «Прогрес» (M) і прямокутник екрана блокування — тексти `WidgetPresenter.bigVolume` / `nextLevelLine` / `lockLine`
+  / `designedQuests` (тижневе завдання — завжди останнім рядком); **тонований режим — класичний** (`WTTheme.tinted`).
+- Далі — текстури «Графіту» (WAT-76); екрани стека («Шлях рівнів», досягнення, призи, звіт) поки в старій будові.
+
 ### Режим розробника (WAT-68)
 
 - «Налаштування» → «Режим розробника» — **лише DEBUG**: `#if DEBUG` на самому рядку, як «План сповіщень»; екрани й доменні
@@ -459,6 +505,9 @@ ViewModel-и — `@MainActor @Observable`, кешують знімки в збе
 - Гаптика — семантична: `.wtFeedback(trigger:)` з `WTFeedback` (`.add`, `.goalReached`,
   `.levelUp`…), а не «дай medium impact». Глобальний вимикач — `\.wtHapticsEnabled`.
 - Натискання — `WTPressStyle`, не `.plain`.
+- Текст на заливці `theme.accent` — `theme.onAccent`, на `WTColor.orange` / `success` — `WTColor.onInk`, не `.white`:
+  у «Графіті» темної теми акцент світлий (WAT-71). Повноекранне тло під білим текстом — `theme.waterDeep` (у нових
+  дизайнах — темний `deep`).
 - Показ/приховування шторок — **тільки через `withAnimation(WTAnimation.sheet)`**
   (див. `HomeViewModel.present(_:)`). Пряме присвоєння `model.sheet = …` обходить
   `withAnimation`, і перехід `WTSheet` не програється взагалі. Вікно «Склянка» на весь екран —
@@ -499,7 +548,7 @@ ViewModel-и — `@MainActor @Observable`, кешують знімки в збе
   після дії), тож на кроках без вікна давай йому малий `timeout`.
 - Прапорці запуску (`App/Sources/WaterTrackerApp.swift`, `LaunchConfiguration`):
   `--uitest-empty` (чиста in-memory БД), `--uitest-demo` (демо-історія),
-  `--seed-demo`, `--start-screen progress|level-road|achievements|prizes|stats|settings|portion-buttons|notifications|notification-plan|report|schedule-suggestion|widgets|learn|onboarding|developer`
+  `--seed-demo`, `--start-screen progress|level-road|achievements|prizes|stats|calendar|settings|portion-buttons|notifications|notification-plan|report|schedule-suggestion|widgets|learn|onboarding|developer`
   (`developer:day|achievements|quests` — сторінка режиму розробника;
   `learn:app.xp` — одразу історія, `learn:body.why:4` — з п'ятого слайда, вікторина;
   `onboarding` — перший запуск, `onboarding:revisit` — повторний прохід; `--onboarding-design scene|steps`, під
@@ -588,4 +637,5 @@ ViewModel-и — `@MainActor @Observable`, кешують знімки в збе
 | `QUESTS-PLAN.md` | план реалізації WAT-29 для виконавця: §1 двигун і каталог, §2 головний / 3f / віджет, §3 несподівані (сповіщення `.challenge`, налаштування, «Несподіванка») |
 | `Design/Quests.html` | макет завдань (WAT-29): три варіанти блоку на головному, погоджено A «Розділи»; віджет «Прогрес» і сповіщення несподіваного |
 | `DESIGN-TOKENS.md` | витяг токенів з макетів |
+| `Design/Styles/*.html` | макети нових дизайнів (WAT-70): «Монохром», «Графіт», «Графіт · синій»; перемикач — у режимі розробника, перенос — WAT-71…76 |
 | `WaterTracker.html` | оригінальні макети (1a, 3f, 2e, 4a) |

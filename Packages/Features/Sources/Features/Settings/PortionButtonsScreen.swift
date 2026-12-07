@@ -49,7 +49,7 @@ public struct PortionButtonsScreen: View {
                     .accessibilityIdentifier("\(prefix).reset")
                 }
             }
-            WTCard {
+            WTSettingsGroup {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(Array(amounts.enumerated()), id: \.offset) { index, ml in
                         if index > 0 { WTDivider() }

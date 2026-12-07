@@ -179,7 +179,7 @@ extension AppServices {
                 )
             },
             dayPartXp: Int(Double(gamification.xp.rules.perDayPartGoal) * gamification.xp.boostMultiplier(at: now)),
-            reserve: reserve, lastAction: lastAction
+            reserve: reserve, lastAction: lastAction, designRaw: design.rawValue
         )
     }
 

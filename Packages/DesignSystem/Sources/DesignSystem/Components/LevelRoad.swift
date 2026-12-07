@@ -38,7 +38,7 @@ public struct WTRoadNode: View {
             switch style {
             case .passed:
                 Circle().fill(theme.accent)
-                label(color: .white)
+                label(color: theme.onAccent)
             case .current(let fraction):
                 Circle().fill(theme.screen)
                 Circle().stroke(theme.dotOff, lineWidth: 4).padding(2)
@@ -266,7 +266,7 @@ struct WTRoadIconView: View {
                             .font(WTFont.text(11, .heavy))
                             .foregroundStyle(theme.textMuted)
                     }
-                    tile(Text(emoji).font(.system(size: 19)), side: 38)
+                    tile(WTGlyph(emoji, size: 19), side: 38)
                 }
             }
             .accessibilityHidden(true)
@@ -276,7 +276,7 @@ struct WTRoadIconView: View {
                     if case .single(_, let count) = icon, count > 1 {
                         Text("×\(count)")
                             .font(WTFont.text(11, .heavy))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(theme.onAccent)
                             .padding(.horizontal, 6)
                             .frame(height: 20)
                             .background(theme.accent, in: Capsule())
@@ -286,7 +286,7 @@ struct WTRoadIconView: View {
                 }
                 .overlay(alignment: .topTrailing) {
                     if showsCheck {
-                        WTIcons.check(color: .white, size: 8)
+                        WTIcons.check(color: WTColor.onInk, size: 8)
                             .frame(width: 18, height: 18)
                             .background(WTColor.success, in: Circle())
                             .overlay(Circle().stroke(theme.screen, lineWidth: 2))
@@ -301,15 +301,20 @@ struct WTRoadIconView: View {
     private var glyph: some View {
         switch icon {
         case .single(let emoji, _):
-            Text(emoji).font(.system(size: size * 0.5))
+            WTGlyph(emoji, size: size * 0.5)
         case .combo(let emojis):
-            Text(emojis.joined()).font(.system(size: size * 0.38)).tracking(-2)
+            if theme.design == .classic {
+                Text(emojis.joined()).font(.system(size: size * 0.38)).tracking(-2)
+            } else {
+                HStack(spacing: 0) {
+                    ForEach(Array(emojis.enumerated()), id: \.offset) { _, emoji in WTGlyph(emoji, size: size * 0.3) }
+                }
+            }
         case .gift:
             // Похитування — від часу, а не `withAnimation(.repeatForever)` в `onAppear`: така транзакція
             // підхоплювала зсуви інших вʼюх, і шапка вікна починала «плавати».
             TimelineView(.animation(paused: reduceMotion)) { context in
-                Text("🎁")
-                    .font(.system(size: size * 0.54))
+                WTGlyph("🎁", size: size * 0.54)
                     .rotationEffect(.degrees(reduceMotion ? 0 : Self.wiggle(at: context.date)))
             }
         case .unknown:
@@ -397,7 +402,7 @@ public struct WTRoadChoiceCard: View {
                 Button(action: onTake) {
                     Text(takeTitle)
                         .font(WTFont.text(14, .heavy))
-                        .foregroundStyle(selectedId == nil ? theme.textMuted : .white)
+                        .foregroundStyle(selectedId == nil ? theme.textMuted : theme.onAccent)
                         .padding(.horizontal, 16)
                         .frame(height: 34)
                         .background(selectedId == nil ? theme.chip : theme.accent, in: Capsule())
@@ -428,13 +433,12 @@ public struct WTRoadChoiceCard: View {
         let opacity: Double = isDone ? (isSelected ? 1 : 0.18) : (selectedId == nil || isSelected ? 1 : 0.5)
         return Button { onSelect(option.id) } label: {
             HStack(spacing: 7) {
-                Text(option.emoji)
-                    .font(.system(size: 17))
+                WTGlyph(option.emoji, size: 17)
                     .frame(width: 32, height: 32)
                     .background(theme.prizeIconBg, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .overlay(alignment: .topTrailing) {
                         if isDone, isSelected {
-                            WTIcons.check(color: .white, size: 8)
+                            WTIcons.check(color: WTColor.onInk, size: 8)
                                 .frame(width: 18, height: 18)
                                 .background(WTColor.success, in: Circle())
                                 .overlay(Circle().stroke(theme.card, lineWidth: 2))
@@ -509,7 +513,7 @@ public struct WTRoadMysteryCard: View {
             Button(action: onOpen) {
                 Text(buttonTitle)
                     .font(WTFont.display(16, .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(isGrand ? WTColor.onInk : theme.onAccent)
                     .frame(maxWidth: .infinity, minHeight: 46)
                     .background(isGrand ? WTColor.orange : theme.accent,
                                 in: RoundedRectangle(cornerRadius: WTRadius.control, style: .continuous))

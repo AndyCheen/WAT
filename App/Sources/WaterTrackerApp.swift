@@ -70,7 +70,7 @@ struct WaterTrackerApp: App {
 struct LaunchConfiguration {
     let isInMemory: Bool
     let seedsDemoData: Bool
-    /// `--start-screen progress|level-road|achievements|prizes|stats|settings|portion-buttons|notifications|notification-plan|report|schedule-suggestion|widgets|learn|developer` —
+    /// `--start-screen progress|level-road|achievements|prizes|stats|calendar|settings|portion-buttons|notifications|notification-plan|report|schedule-suggestion|widgets|learn|developer` —
     /// відкрити екран одразу. Використовується для дизайн-QA та e2e без ручної навігації.
     /// `developer` — режим розробника (WAT-68); сторінка — `developer:day|achievements|quests`.
     /// `learn` — бібліотека «Знань»; історія — `learn:app.xp`, з потрібного слайда — `learn:app.xp:3`.
@@ -123,6 +123,7 @@ struct LaunchConfiguration {
         case "achievements": route = .achievements
         case "prizes": route = .prizes
         case "stats": route = .stats
+        case "calendar": route = .calendar
         case "settings": route = .settings
         case "portion-buttons": route = .portionButtons
         case "notifications": route = .notifications

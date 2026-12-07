@@ -230,6 +230,11 @@ public final class GamificationService: MetricsSubscriber {
             freezeTokens: freezes, lastCountedDay: summary.lastCountedDay
         )
     }
+    /// Заморожені дні — сніжинка в календарі нових дизайнів (WAT-74). Одне читання на місяць, а не на кожен день.
+    public func frozenDays() -> Set<DayKey> {
+        Set(store.streakState().frozenDayKeys.map(DayKey.init(rawValue:)))
+    }
+
     public func achievementSnapshots() -> [AchievementSnapshot] {
         let snapshots = achievements.snapshots(gates: achievementGates)
         let unit = profile.volumeUnit

@@ -10,6 +10,8 @@ public enum AppRoute: Hashable {
     case achievements
     case prizes
     case stats
+    /// «Календар» нових дизайнів (WAT-74): місяць кільцями й картка дня — замість шторки серії.
+    case calendar
     /// Екран «Налаштування» (WAT-15).
     case settings
     /// «Кнопки порцій» з «Налаштувань» (WAT-45).
@@ -41,10 +43,48 @@ public enum AppRoute: Hashable {
     }
 }
 
+/// Вкладка нижньої панелі нових дизайнів (WAT-72, карта макетів `Design/Styles`). У поточному дизайні вкладок
+/// немає: «Прогрес», «Статистика» й «Знання» — екрани стека.
+enum AppTab: String, CaseIterable {
+    case today, stats, progress, learn
+
+    var icon: WTLineIconName {
+        switch self {
+        case .today: return .drop
+        case .stats: return .chart
+        case .progress: return .medal
+        case .learn: return .book
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .today: return "Сьогодні"
+        case .stats: return "Статистика"
+        case .progress: return "Прогрес"
+        case .learn: return "Знання"
+        }
+    }
+
+    /// Маршрут, який у нових дизайнах — вкладка, а не екран стека.
+    init?(route: AppRoute) {
+        switch route {
+        case .stats: self = .stats
+        case .progress: self = .progress
+        case .learn: self = .learn
+        default: return nil
+        }
+    }
+}
+
 /// Кореневий екран: стек навігації 1a → 3f → 2e, 1a → 3f → «Призи», 1a → 4a (PLAN.md §8).
 public struct RootView: View {
     @State private var services: AppServices
     @State private var path: [AppRoute] = []
+    /// Обрана вкладка нижньої панелі — лише в нових дизайнах (`WTDesign.hasTabBar`).
+    @State private var tab: AppTab = .today
+    /// Вкладка відкрила вікно поверх себе — панель ховається (`WTTabBarHiddenKey`).
+    @State private var tabBarHidden = false
     @State private var themeMode: ThemeMode
     @State private var hapticsEnabled: Bool
     /// Онбординг поверх усього (WAT-56): на першому запуску — сам, повторно — з «Налаштувань».
@@ -57,29 +97,26 @@ public struct RootView: View {
         _services = State(initialValue: services)
         _themeMode = State(initialValue: services.profile.themeMode)
         _hapticsEnabled = State(initialValue: services.profile.hapticsEnabled)
-        _path = State(initialValue: initialRoute.map { [$0] } ?? [])
+        let (tab, path) = Self.split(initialRoute.map { [$0] } ?? [], tabs: services.design.hasTabBar)
+        _tab = State(initialValue: tab ?? .today)
+        _path = State(initialValue: path)
         onboardingOnLaunch = onboarding
     }
 
     public var body: some View {
-        WTThemedContainer(mode: themeMode, hapticsEnabled: hapticsEnabled) {
+        WTThemedContainer(mode: themeMode, design: services.design, hapticsEnabled: hapticsEnabled) {
             NavigationStack(path: $path) {
-                HomeScreen(
-                    services: services,
-                    onOpenSettings: { path.append(.settings) },
-                    onOpenProgress: { path.append(.progress) },
-                    onOpenLevelRoad: { path.append(.levelRoad) },
-                    onOpenStats: { path.append(.stats) },
-                    onOpenPrize: { path.append(.prizeCard($0)) },
-                    onOpenLearn: { path.append($0.map { .learnStory($0) } ?? .learn) },
-                    // Поки відкритий онбординг, пропозиція графіка чекає — головний під ним не «чистий».
-                    isOnTop: { path.isEmpty && onboarding == nil }
-                )
+                Group {
+                    if services.design.hasTabBar { tabRoot } else { home }
+                }
                 .wtHideNavigationBar()
                 .navigationDestination(for: AppRoute.self) { route in
                     destination(route).wtHideNavigationBar()
                 }
             }
+            // Зміна дизайну (WAT-70) — перебудова з нуля: статичні кольори й шрифти не відстежуються, тож інакше
+            // старим лишилось би все, що не читає `wtTheme`. Стек `path` живе в `RootView` і переживає перебудову.
+            .id(services.design)
             // Усередині контейнера: тема (`wtTheme`) діє лише на його вміст.
             .overlay {
                 if let onboarding {
@@ -100,11 +137,127 @@ public struct RootView: View {
         // Тап по сповіщенню, зокрема той, що запустив застосунок: `initial` — бо при холодному
         // старті маршрут з'являється раніше за перший кадр.
         .onChange(of: services.router.pendingPath, initial: true) {
-            if let route = services.router.takePath() { path = route }
+            if let route = services.router.takePath() {
+                let (next, rest) = Self.split(route, tabs: services.design.hasTabBar)
+                if let next { tab = next } else if services.design.hasTabBar, route.isEmpty { tab = .today }
+                path = rest
+            }
         }
         // «Як риба у воді» (SPEC-ACHIEVEMENTS-CATALOG §4.10): кожен відкритий екран — раз назавжди.
-        .onChange(of: path, initial: true) {
-            if let screen = Self.screen(for: path.last) { services.record(.screenOpened(screen)) }
+        .onChange(of: path, initial: true) { recordScreen() }
+        .onChange(of: tab) { recordScreen() }
+        // Перемкнули дизайн у режимі розробника: «Режим розробника» лишається відкритим, а корінь стека — той, що
+        // мав би бути в новому дизайні (вкладка «Сьогодні» чи головний без вкладок).
+        .onChange(of: services.design) { tab = .today }
+    }
+
+    private func recordScreen() {
+        let screen = path.isEmpty && services.design.hasTabBar ? Self.screen(forTab: tab) : Self.screen(for: path.last)
+        if let screen { services.record(.screenOpened(screen)) }
+    }
+
+    // MARK: - Вкладки (WAT-72)
+
+    private var home: some View {
+        HomeScreen(
+            services: services,
+            onOpenSettings: { path.append(.settings) },
+            onOpenProgress: { open(.progress) },
+            onOpenLevelRoad: { path.append(.levelRoad) },
+            onOpenStats: { open(.stats) },
+            onOpenCalendar: { path.append(.calendar) },
+            onOpenPrize: { path.append(.prizeCard($0)) },
+            onOpenLearn: { story in
+                if let story { path.append(.learnStory(story)) } else { open(.learn) }
+            },
+            // Поки відкритий онбординг, пропозиція графіка чекає — головний під ним не «чистий».
+            isOnTop: { path.isEmpty && tab == .today && onboarding == nil },
+            showsLearnButton: !services.design.hasTabBar
+        )
+    }
+
+    /// Корінь стека в нових дизайнах: вкладка й нижня панель над нею. Екрани зі стека (досягнення, звіт,
+    /// налаштування) лягають поверх — панелі на них немає, як у макетах.
+    private var tabRoot: some View {
+        ZStack {
+            switch tab {
+            case .today: home
+            case .stats:
+                StatsScreen(services: services, onBack: nil, onOpenReport: { path.append(.report($0)) },
+                            onOpenCalendar: { path.append(.calendar) })
+            case .progress:
+                ProgressScreen(
+                    services: services,
+                    opensLevelRoad: false,
+                    onBack: nil,
+                    onOpenAllAchievements: { path.append(.achievements) },
+                    onOpenAllPrizes: { path.append(.prizes) },
+                    onOpenLearn: { path.append(.learnStory($0)) },
+                    onOpenCalendar: { path.append(.calendar) }
+                )
+            case .learn:
+                LearnScreen(services: services, onBack: nil, onOpen: { path.append(.learnStory($0)) })
+            }
+        }
+        // Під панеллю — запас, щоб останній рядок прокрутки не ховався за нею. Поки панель схована, запасу немає:
+        // вікна вкладки («Склянка», «Шлях рівнів») тримають кнопку дії біля низу екрана.
+        .safeAreaPadding(.bottom, tabBarHidden ? 0 : WTTabBar.contentInset)
+        .onPreferenceChange(WTTabBarHiddenKey.self) { tabBarHidden = $0 }
+        .overlay(alignment: .bottom) {
+            if !tabBarHidden { tabBar }
+        }
+    }
+
+    private var tabBar: some View {
+            WTTabBar(
+                items: AppTab.allCases.map {
+                    WTTabItem(id: $0.rawValue, icon: $0.icon, title: $0.title, hasNews: hasNews($0))
+                },
+                selection: tab.rawValue,
+                onSelect: { id in
+                    guard let next = AppTab(rawValue: id), next != tab else { return }
+                    tab = next
+                }
+            )
+            .padding(.bottom, WTTabBar.bottomOffset)
+            .ignoresSafeArea(edges: .bottom)
+            .transition(.opacity)
+    }
+
+    /// Крапка «нове» на вкладці — те, що в поточному дизайні горіло на книжці й на краплі рівня в шапці головного
+    /// (WAT-73: у шапці «Сьогодні» нових дизайнів рівня немає). На відкритій вкладці не горить.
+    private func hasNews(_ item: AppTab) -> Bool {
+        guard item != tab else { return false }
+        switch item {
+        case .learn: return services.hasLearnNews
+        case .progress: return services.gamification.hasUnseenAchievements
+        case .today, .stats: return false
+        }
+    }
+
+    /// Вкладка, якщо дизайн їх має, інакше — екран стека.
+    private func open(_ route: AppRoute) {
+        if services.design.hasTabBar, let next = AppTab(route: route) {
+            path = []
+            tab = next
+        } else {
+            path.append(route)
+        }
+    }
+
+    /// Стек з маршрутів сповіщення, віджета чи `--start-screen`: у нових дизайнах перший маршрут-вкладка стає
+    /// вкладкою, решта — стеком над нею (`progress` → вкладка «Прогрес», `[stats, report]` → «Статистика» і звіт).
+    static func split(_ routes: [AppRoute], tabs: Bool) -> (AppTab?, [AppRoute]) {
+        guard tabs, let first = routes.first, let tab = AppTab(route: first) else { return (nil, routes) }
+        return (tab, Array(routes.dropFirst()))
+    }
+
+    private static func screen(forTab tab: AppTab) -> AppScreen {
+        switch tab {
+        case .today: return .home
+        case .stats: return .stats
+        case .progress: return .progress
+        case .learn: return .learn
         }
     }
 
@@ -137,7 +290,7 @@ public struct RootView: View {
         case .levelRoad?: return .levelRoad
         case .achievements?: return .achievements
         case .prizes?, .prizeCard?: return .prizes
-        case .stats?: return .stats
+        case .stats?, .calendar?: return .stats
         case .settings?: return .settings
         case .portionButtons?: return .portionButtons
         case .notifications?: return .notifications
@@ -157,14 +310,19 @@ public struct RootView: View {
                 onBack: { path.removeLast() },
                 onOpenAllAchievements: { path.append(.achievements) },
                 onOpenAllPrizes: { path.append(.prizes) },
-                onOpenLearn: { path.append(.learnStory($0)) }
+                onOpenLearn: { path.append(.learnStory($0)) },
+                onOpenCalendar: { path.append(.calendar) }
             )
         case .achievements:
             AchievementsScreen(services: services, onBack: { path.removeLast() })
         case .prizes:
             PrizesScreen(services: services, onBack: { path.removeLast() }, onOpenLearn: { path.append(.learnStory($0)) })
         case .stats:
-            StatsScreen(services: services, onBack: { path.removeLast() }, onOpenReport: { path.append(.report($0)) })
+            StatsScreen(services: services, onBack: { path.removeLast() }, onOpenReport: { path.append(.report($0)) },
+                        onOpenCalendar: { path.append(.calendar) })
+        case .calendar:
+            CalendarScreen(services: services, onBack: { path.removeLast() },
+                           onOpenLearn: { path.append(.learnStory("app.streak")) })
         case .prizeCard(let key):
             PrizesScreen(services: services, onBack: { path.removeLast() }, focusKey: key,
                          onOpenLearn: { path.append(.learnStory($0)) })
@@ -246,12 +404,21 @@ public struct RootView: View {
         switch destination {
         case .home:
             path = []
+            tab = .today
             route = nil
         case .customAmount:
             path = []
+            tab = .today
             services.router.open(.customAmount(ml: services.hydration.customAmountStart()))
             route = nil
-        case .stats: route = .stats
+        case .stats:
+            // У нових дизайнах «Статистика» — вкладка: історію закрили вище, лишається перемкнути.
+            if services.design.hasTabBar {
+                path = []
+                tab = .stats
+                return
+            }
+            route = .stats
         case .settings: route = .settings
         case .portionButtons: route = .portionButtons
         case .notifications: route = .notifications

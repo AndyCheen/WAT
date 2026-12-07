@@ -7,7 +7,10 @@ import SwiftUI
 
 public extension WTTheme {
     /// Тло вибраного варіанта — світлий відтінок акценту; у темній темі — глибокий синій, а не «світіння».
-    var choiceSelectedFill: Color { isDark ? Color(hex: "#14263f") : Color(hex: "#eef7ff") }
+    var choiceSelectedFill: Color {
+        guard design == .classic else { return chip }
+        return isDark ? Color(hex: "#14263f") : Color(hex: "#eef7ff")
+    }
 }
 
 // MARK: - Позначки
@@ -108,6 +111,50 @@ public struct WTChoiceRow: View {
     }
 
     public var body: some View {
+        if theme.design == .classic { classic } else { designed }
+    }
+
+    /// Нові дизайни (WAT-75): картка `.group` без значка, обране — інверсне, як чипи й відповіді вікторини; праворуч —
+    /// радіо `.rd` макета. Синій акцент лишається лише воді.
+    private var designed: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 8) {
+                        Text(title)
+                            .font(WTFont.text(15, isSelected ? .semibold : .medium))
+                            .foregroundStyle(isSelected ? theme.onInverseColor : theme.textPrimary)
+                        if let badge { WTMarkPill(badge) }
+                    }
+                    if let subtitle {
+                        Text(subtitle)
+                            .font(WTFont.text(12, .regular))
+                            .foregroundStyle(isSelected ? theme.onInverseColor.opacity(0.7) : theme.textMuted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 8)
+                Circle()
+                    .strokeBorder(isSelected ? theme.onInverseColor : theme.textMuted, lineWidth: isSelected ? 7 : 1.5)
+                    .frame(width: 22, height: 22)
+                    .accessibilityHidden(true)
+            }
+            .padding(.vertical, 12)
+            .padding(.horizontal, 20)
+            .frame(minHeight: WTSpacing.listRow)
+            .background(isSelected ? theme.inverseColor : theme.card,
+                        in: RoundedRectangle(cornerRadius: WTRadius.card, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(WTPressStyle(scale: 0.985))
+        .animation(WTAnimation.fade, value: isSelected)
+        .wtFeedback(.toggle, trigger: isSelected)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    }
+
+    private var classic: some View {
         Button(action: action) {
             HStack(spacing: 14) {
                 if let glyph {
@@ -139,7 +186,7 @@ public struct WTChoiceRow: View {
                         .strokeBorder(isSelected ? theme.accent : theme.dotOff, lineWidth: 2)
                     if isSelected {
                         Circle().fill(theme.accent)
-                        WTIcons.check(color: .white, size: 11)
+                        WTIcons.check(color: theme.onAccent, size: 11)
                     }
                 }
                 .frame(width: 24, height: 24)
@@ -181,13 +228,20 @@ public struct WTChoiceChip: View {
     }
 
     public var body: some View {
+        let classic = theme.design == .classic
+        // Нові дизайни (WAT-75): `.chip` макетів — контур, обраний інверсний.
         Button(action: action) {
             Text(title)
-                .font(WTFont.text(15, .heavy))
-                .foregroundStyle(isSelected ? .white : theme.textButton)
+                .font(classic ? WTFont.text(15, .heavy) : WTFont.text(14, .semibold))
+                .foregroundStyle(isSelected ? (classic ? theme.onAccent : theme.onInverseColor)
+                                            : (classic ? theme.textButton : theme.textPrimary))
                 .padding(.horizontal, 16)
                 .frame(height: 42)
-                .background(isSelected ? theme.accent : theme.chip, in: Capsule())
+                .background(isSelected ? (classic ? theme.accent : theme.inverseColor) : (classic ? theme.chip : .clear),
+                            in: Capsule())
+                .overlay {
+                    if !classic && !isSelected { Capsule().strokeBorder(theme.line, lineWidth: 1) }
+                }
                 .overlay(alignment: .topTrailing) {
                     if isCurrent {
                         Circle().fill(WTColor.orange).frame(width: 8, height: 8).offset(x: -6, y: 5)
@@ -225,6 +279,65 @@ public struct WTSegmentRow: View {
     }
 
     public var body: some View {
+        if theme.design == .classic { classic } else { chipsRow }
+    }
+
+    /// Нові дизайни (WAT-75, `.li` з `.chips` макетів): назва ліворуч, малі чипи праворуч; не влазить — чипи під
+    /// назвою (`.lic`), як «Тема» з трьома варіантами.
+    private var chipsRow: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 14) {
+                rowTitle
+                Spacer(minLength: 8)
+                chips
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                rowTitle
+                chips
+            }
+        }
+        .padding(.vertical, 10)
+        .frame(minHeight: WTSpacing.listRow)
+        .animation(WTAnimation.fade, value: selection)
+        .wtFeedback(.toggle, trigger: selection)
+    }
+
+    private var rowTitle: some View {
+        Text(title)
+            .font(WTFont.text(15, .medium))
+            .foregroundStyle(theme.textPrimary)
+            .lineLimit(1)
+            .fixedSize()
+    }
+
+    private var chips: some View {
+        HStack(spacing: 6) {
+            ForEach(Array(options.enumerated()), id: \.offset) { index, option in
+                let isOn = index == selection
+                Button { onSelect(index) } label: {
+                    Text(option)
+                        .font(WTFont.text(13, .semibold))
+                        .foregroundStyle(isOn ? theme.onInverseColor : theme.textMuted)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .padding(.horizontal, 14)
+                        .frame(height: WTSpacing.chipSmall)
+                        .background(isOn ? theme.inverseColor : .clear, in: Capsule())
+                        .overlay(alignment: .topTrailing) {
+                            if index == current {
+                                Circle().fill(theme.accent).frame(width: 6, height: 6).offset(x: -4, y: 3)
+                            }
+                        }
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(WTPressStyle())
+                .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
+                .accessibilityIdentifier("\(identifierPrefix).\(index)")
+            }
+        }
+    }
+
+    private var classic: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title.uppercased())
                 .font(WTFont.text(12, .black))
@@ -235,7 +348,7 @@ public struct WTSegmentRow: View {
                     Button { onSelect(index) } label: {
                         Text(option)
                             .font(WTFont.text(15, .heavy))
-                            .foregroundStyle(index == selection ? .white : theme.textButton)
+                            .foregroundStyle(index == selection ? theme.onAccent : theme.textButton)
                             .frame(maxWidth: .infinity, minHeight: 42)
                             .background(index == selection ? theme.accent : .clear,
                                         in: RoundedRectangle(cornerRadius: 11, style: .continuous))
@@ -402,6 +515,8 @@ public struct WTGoalBreakdown: View {
     public init(rows: [Row]) { self.rows = rows }
 
     public var body: some View {
+        // Нові дизайни (WAT-75): тонка смуга, звичайна вага шрифту й радіус `.group` — `WTRadius.button` там пігулка.
+        let classic = theme.design == .classic
         VStack(alignment: .leading, spacing: 8) {
             GeometryReader { proxy in
                 let bar = rows.filter { $0.weight > 0 }
@@ -413,14 +528,15 @@ public struct WTGoalBreakdown: View {
                     }
                 }
             }
-            .frame(height: 12)
+            .frame(height: classic ? 12 : 6)
             .clipShape(Capsule())
             .animation(WTAnimation.ring, value: rows)
+            .padding(.bottom, classic ? 0 : 4)
             ForEach(rows) { row in
                 HStack(spacing: 10) {
                     swatch(row.tone)
                     Text(row.title)
-                        .font(WTFont.text(13, .heavy))
+                        .font(classic ? WTFont.text(13, .heavy) : WTFont.text(13, .regular))
                         // `textTertiary` фіксовано світлий — у темній темі він зливався б із карткою.
                         .foregroundStyle(theme.isDark ? theme.textMuted : WTColor.textTertiary)
                     Spacer(minLength: 8)
@@ -432,9 +548,10 @@ public struct WTGoalBreakdown: View {
                 .accessibilityElement(children: .combine)
             }
         }
-        .padding(.vertical, 14)
-        .padding(.horizontal, 16)
-        .background(theme.card, in: RoundedRectangle(cornerRadius: WTRadius.button, style: .continuous))
+        .padding(.vertical, classic ? 14 : 18)
+        .padding(.horizontal, classic ? 16 : 20)
+        .background(theme.card, in: RoundedRectangle(cornerRadius: classic ? WTRadius.button : WTRadius.card,
+                                                     style: .continuous))
         .wtShadow(.card)
     }
 
@@ -489,13 +606,23 @@ public struct WTSummaryCard: View {
     }
 
     public var body: some View {
+        // Нові дизайни (WAT-75): лінійний значок замість емодзі, рядки `.li` макетів.
+        let classic = theme.design == .classic
         VStack(spacing: 0) {
             ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                 if index > 0 { WTDivider() }
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text(row.glyph).font(.system(size: 17)).frame(width: 24).accessibilityHidden(true)
+                HStack(alignment: classic ? .firstTextBaseline : .center, spacing: 12) {
+                    Group {
+                        if classic {
+                            Text(row.glyph).font(.system(size: 17))
+                        } else {
+                            WTLineIcon(WTGlyph.icon(for: row.glyph), size: 20, color: theme.textMuted)
+                        }
+                    }
+                    .frame(width: 24)
+                    .accessibilityHidden(true)
                     Text(row.title)
-                        .font(WTFont.text(15, .heavy))
+                        .font(classic ? WTFont.text(15, .heavy) : WTFont.text(15, .regular))
                         .foregroundStyle(theme.textMuted)
                     Spacer(minLength: 8)
                     VStack(alignment: .trailing, spacing: 2) {
@@ -511,9 +638,11 @@ public struct WTSummaryCard: View {
                             }
                             Text(row.value).foregroundStyle(theme.textPrimary)
                         }
-                        .font(WTFont.text(15, .heavy))
+                        .font(classic ? WTFont.text(15, .heavy) : WTFont.text(15, .semibold))
                         if let detail = row.detail {
-                            Text(detail).font(WTFont.text(13, .bold)).foregroundStyle(theme.textMuted)
+                            Text(detail)
+                                .font(classic ? WTFont.text(13, .bold) : WTFont.text(12, .regular))
+                                .foregroundStyle(theme.textMuted)
                         }
                     }
                     .multilineTextAlignment(.trailing)
@@ -523,9 +652,10 @@ public struct WTSummaryCard: View {
                 .accessibilityIdentifier("\(identifierPrefix).\(row.id)")
             }
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, classic ? 16 : 20)
         .padding(.vertical, 2)
-        .background(theme.card, in: RoundedRectangle(cornerRadius: WTRadius.tile, style: .continuous))
+        .background(theme.card, in: RoundedRectangle(cornerRadius: classic ? WTRadius.tile : WTRadius.card,
+                                                     style: .continuous))
         .wtShadow(.card)
     }
 }
@@ -544,7 +674,7 @@ public struct WTDisclaimer: View {
             Text(text)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .font(WTFont.text(12, .bold))
+        .font(WTFont.text(12, theme.design == .classic ? .bold : .regular))
         .foregroundStyle(theme.textMuted)
         .multilineTextAlignment(.leading)
         // Один елемент: ідентифікатор викликача не розійдеться на іконку й текст.
@@ -1068,7 +1198,7 @@ public struct WTLockScreenPreview: View {
                     ForEach(Array(actions.enumerated()), id: \.offset) { index, action in
                         Text(action)
                             .font(WTFont.text(13, .heavy))
-                            .foregroundStyle(index == 0 ? .white : theme.textButton)
+                            .foregroundStyle(index == 0 ? theme.onAccent : theme.textButton)
                             .frame(maxWidth: .infinity, minHeight: 32)
                             .background(index == 0 ? theme.accent : theme.chip,
                                         in: RoundedRectangle(cornerRadius: 10, style: .continuous))
