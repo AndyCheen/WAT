@@ -232,6 +232,16 @@ public enum WTSpacing {
     public static let overviewBlock: CGFloat = 24
     /// Неактивна кнопка (крайній місяць календаря).
     public static let disabledOpacity: Double = 0.35
+    /// Пігулка головної дії (`.btn` макетів, WAT-75) і кругла кнопка (`.fab`).
+    public static let pillHeight: CGFloat = 56
+    public static let fab: CGFloat = 64
+    /// Відступ заголовка секції налаштувань (`.gt` макетів: 28 зверху, 10 до групи).
+    public static let groupTitleTop: CGFloat = 28
+    public static let groupTitleBottom: CGFloat = 10
+    /// Рядок групи (`.li` макетів): не нижчий за 60.
+    public static let listRow: CGFloat = 60
+    /// Малий чип у рядку (`.chip.sm` макетів).
+    public static let chipSmall: CGFloat = 34
 }
 
 public struct WTShadow {

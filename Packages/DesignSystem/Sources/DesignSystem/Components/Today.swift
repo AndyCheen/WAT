@@ -256,19 +256,23 @@ public struct WTWideButton: View {
 public struct WTOutlineIconButton: View {
     @Environment(\.wtTheme) private var theme
     private let icon: WTLineIconName
+    private let side: CGFloat
     private let action: () -> Void
 
-    public init(_ icon: WTLineIconName, action: @escaping () -> Void) {
+    /// - Parameter side: 40 — `.ib` макетів, 32 — у степері рядка, 64 — `.ib.lg` (поправка норми в онбордингу).
+    public init(_ icon: WTLineIconName, side: CGFloat = 40, action: @escaping () -> Void) {
         self.icon = icon
+        self.side = side
         self.action = action
     }
 
     public var body: some View {
         Button(action: action) {
-            WTLineIcon(icon, size: 20, color: theme.textPrimary, lineWidth: 1.6)
-                .frame(width: 40, height: 40)
+            WTLineIcon(icon, size: side * 0.45, color: theme.textPrimary, lineWidth: 1.6)
+                .frame(width: side, height: side)
                 .overlay(Circle().strokeBorder(theme.line, lineWidth: 1.5))
-                .frame(width: 44, height: 44)
+                // Ціль торкання — не менша за 44, як у системних кнопок.
+                .frame(width: max(side, 44), height: max(side, 44))
                 .contentShape(Circle())
         }
         .buttonStyle(WTPressStyle())

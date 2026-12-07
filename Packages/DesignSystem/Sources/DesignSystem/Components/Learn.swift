@@ -216,3 +216,111 @@ public struct WTLearnLink: View {
         .accessibilityIdentifier(identifier)
     }
 }
+
+// MARK: - Нові дизайни (WAT-75)
+
+/// Обкладинка нової історії в бібліотеці нових дизайнів (`.inv.feat` макетів): інверсна картка, назва, ілюстрація
+/// в куті й синя кнопка «Читати». Уся картка — одна кнопка: кругла лише показує, куди тапати.
+public struct WTLearnFeature: View {
+    @Environment(\.wtTheme) private var theme
+    private let kicker: String
+    private let title: String
+    private let illustration: WTIllustrationName
+    private let action: () -> Void
+
+    public init(kicker: String, title: String, illustration: WTIllustrationName, action: @escaping () -> Void) {
+        self.kicker = kicker
+        self.title = title
+        self.illustration = illustration
+        self.action = action
+    }
+
+    public var body: some View {
+        let ink = theme.onInverseColor
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 0) {
+                WTOverline(kicker, color: ink.opacity(0.7))
+                Text(title)
+                    .font(WTFont.display(26, .bold))
+                    .foregroundStyle(ink)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: Self.titleWidth, alignment: .leading)
+                    .padding(.top, 10)
+                Spacer(minLength: WTSpacing.overviewGap)
+                WTLineIcon(.play, size: 22, color: theme.onAccent, filled: true)
+                    .frame(width: Self.playSide, height: Self.playSide)
+                    .background(theme.accent, in: Circle())
+            }
+            .padding(WTSpacing.overviewBlock)
+            .frame(maxWidth: .infinity, minHeight: Self.minHeight, alignment: .topLeading)
+            .background(alignment: .bottomTrailing) {
+                // Ілюстрація заходить за край, як у макеті (`right:-34px; bottom:-18px`).
+                WTIllustration(illustration, ink: ink, paper: theme.inverseColor)
+                    .frame(width: Self.artWidth)
+                    .offset(x: 34, y: 18)
+            }
+            .background(theme.inverseColor)
+            .clipShape(RoundedRectangle(cornerRadius: WTRadius.card, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: WTRadius.card, style: .continuous))
+        }
+        .buttonStyle(WTPressStyle(scale: 0.98))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title), \(kicker)")
+        .accessibilityAddTraits(.isButton)
+    }
+
+    private static let titleWidth: CGFloat = 170
+    private static let minHeight: CGFloat = 228
+    private static let artWidth: CGFloat = 230
+    private static let playSide: CGFloat = 56
+}
+
+/// Дві рівноцінні відповіді вікторини (`.ans` макетів): обведені пігулки, обрана — інверсна.
+public struct WTQuizAnswers: View {
+    @Environment(\.wtTheme) private var theme
+    public struct Option: Equatable, Sendable {
+        public let title: String
+        public let value: Bool
+        public let identifier: String
+
+        public init(title: String, value: Bool, identifier: String) {
+            self.title = title
+            self.value = value
+            self.identifier = identifier
+        }
+    }
+
+    private let options: [Option]
+    private let selected: Bool?
+    private let onSelect: (Bool) -> Void
+
+    public init(options: [Option], selected: Bool?, onSelect: @escaping (Bool) -> Void) {
+        self.options = options
+        self.selected = selected
+        self.onSelect = onSelect
+    }
+
+    public var body: some View {
+        HStack(spacing: 12) {
+            ForEach(options, id: \.identifier) { option in
+                let isOn = selected == option.value
+                Button { onSelect(option.value) } label: {
+                    Text(option.title)
+                        .font(WTFont.text(16, .semibold))
+                        .foregroundStyle(isOn ? theme.onInverseColor : theme.textPrimary)
+                        .frame(maxWidth: .infinity, minHeight: WTSpacing.pillHeight)
+                        .background(isOn ? theme.inverseColor : .clear, in: Capsule())
+                        .overlay { if !isOn { Capsule().strokeBorder(theme.line, lineWidth: 1.5) } }
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(WTPressStyle())
+                // Після відповіді друга кнопка вже нічого не змінює — `answer` відповідь не переписує.
+                .disabled(selected != nil)
+                .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
+                .accessibilityIdentifier(option.identifier)
+            }
+        }
+        .animation(WTAnimation.fade, value: selected)
+    }
+}

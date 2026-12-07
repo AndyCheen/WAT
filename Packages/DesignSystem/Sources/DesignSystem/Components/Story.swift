@@ -69,28 +69,29 @@ public struct WTStoryPlayer<Slide: View>: View {
                     HStack(spacing: 4) {
                         ForEach(0..<count, id: \.self) { bar in
                             Capsule()
-                                .fill(ink.opacity(bar <= index ? 1 : 0.25))
+                                .fill(bar <= index ? ink : (outlined ? theme.line : ink.opacity(0.25)))
                                 .frame(height: 3)
                         }
                     }
                     .accessibilityHidden(true)
                     HStack {
-                        Text(header)
-                            .font(WTFont.text(12, .black))
-                            .tracking(0.5)
-                            .foregroundStyle(onColor ? Color.white.opacity(0.85) : theme.textMuted)
-                        Spacer()
-                        Button(action: onClose) {
-                            WTIcons.close(color: onColor ? .white : theme.accent, size: 12)
-                                .frame(width: 34, height: 34)
-                                .background(onColor ? Color.white.opacity(0.25) : current == .learnWarm ? theme.card : theme.chip,
-                                            in: Circle())
-                                .frame(width: 44, height: 44)
-                                .contentShape(Rectangle())
+                        if outlined {
+                            // `.segs` + `.nav` з `.over` макетів нових дизайнів (WAT-75).
+                            WTOverline(header)
+                        } else {
+                            Text(header)
+                                .font(WTFont.text(12, .black))
+                                .tracking(0.5)
+                                .foregroundStyle(onColor ? Color.white.opacity(0.85) : theme.textMuted)
                         }
-                        .buttonStyle(WTPressStyle())
-                        .accessibilityLabel("Закрити")
-                        .accessibilityIdentifier(closeIdentifier)
+                        Spacer()
+                        if outlined {
+                            WTOutlineIconButton(.close, action: onClose)
+                                .accessibilityLabel("Закрити")
+                                .accessibilityIdentifier(closeIdentifier)
+                        } else {
+                            closeButton(onColor: onColor, current: current)
+                        }
                     }
                 }
                 .padding(.horizontal, 16)
@@ -108,6 +109,23 @@ public struct WTStoryPlayer<Slide: View>: View {
         .accessibilityElement(children: .contain)
         .accessibilityAction(named: "Далі") { withAnimation(WTAnimation.fade) { index = min(count - 1, index + 1) } }
         .accessibilityAction(named: "Назад") { withAnimation(WTAnimation.fade) { index = max(0, index - 1) } }
+    }
+
+    /// Світлий слайд нового дизайну: смужки й ✕ з обведенням, як у макеті. На темному тлі звіту — як було.
+    private var outlined: Bool { theme.design != .classic && !style(index).isOnColor }
+
+    private func closeButton(onColor: Bool, current: WTStoryStyle) -> some View {
+        Button(action: onClose) {
+            WTIcons.close(color: onColor ? .white : theme.accent, size: 12)
+                .frame(width: 34, height: 34)
+                .background(onColor ? Color.white.opacity(0.25) : current == .learnWarm ? theme.card : theme.chip,
+                            in: Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(WTPressStyle())
+        .accessibilityLabel("Закрити")
+        .accessibilityIdentifier(closeIdentifier)
     }
 }
 

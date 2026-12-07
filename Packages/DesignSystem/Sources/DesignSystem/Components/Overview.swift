@@ -82,6 +82,12 @@ public enum WTListLeading: Equatable {
     case circle(WTLineIconName)
 }
 
+/// Що стоїть у кінці рядка: шеврон — вхід, галочка — уже пройдене (прочитана історія «Знань»).
+public enum WTListTrailing: Equatable, Sendable {
+    case chevron
+    case check
+}
+
 /// Рядок-вхід (`.li` макета): значок, назва з підписом, мітка й шеврон. Ділить групу лінією, у останнього її немає.
 public struct WTListRow: View {
     @Environment(\.wtTheme) private var theme
@@ -92,12 +98,15 @@ public struct WTListRow: View {
     private let showsDivider: Bool
     private let action: () -> Void
 
+    private let trailing: WTListTrailing
+
     public init(_ title: String, subtitle: String? = nil, leading: WTListLeading? = nil, tag: String? = nil,
-                showsDivider: Bool = true, action: @escaping () -> Void) {
+                trailing: WTListTrailing = .chevron, showsDivider: Bool = true, action: @escaping () -> Void) {
         self.title = title
         self.subtitle = subtitle
         self.leading = leading
         self.tag = tag
+        self.trailing = trailing
         self.showsDivider = showsDivider
         self.action = action
     }
@@ -119,7 +128,7 @@ public struct WTListRow: View {
                 .lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if let tag { WTTag(tag) }
-                WTLineIcon(.chevronRight, size: 18, color: theme.textMuted)
+                WTLineIcon(trailing == .check ? .check : .chevronRight, size: 18, color: theme.textMuted)
             }
             .padding(.vertical, 10)
             .frame(minHeight: 60)
