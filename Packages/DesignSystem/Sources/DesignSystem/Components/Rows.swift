@@ -515,6 +515,62 @@ public struct WTSurpriseCard: View {
     }
 
     public var body: some View {
+        if theme.design == .classic { classic } else { inverse }
+    }
+
+    /// Нові дизайни (`.inv.surprise` макета, WAT-73): єдиний контрастний блок на екрані — бо з таймером.
+    private var inverse: some View {
+        let ink = theme.onInverseColor
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text(kind.uppercased())
+                    .font(WTFont.overline(12, .semibold))
+                    .tracking(0.8)
+                    .foregroundStyle(ink.opacity(Self.mutedInk))
+                Spacer(minLength: 8)
+                if isDone {
+                    Text("Виконано")
+                        .font(WTFont.text(14, .semibold))
+                        .foregroundStyle(ink)
+                        .accessibilityHidden(true)
+                } else if let deadline {
+                    HStack(spacing: 6) {
+                        WTLineIcon(.timer, size: 18, color: ink, lineWidth: 1.6)
+                        Text(timerInterval: now...max(deadline, now), countsDown: true)
+                            .font(WTFont.number(15, .bold))
+                            .monospacedDigit()
+                            .foregroundStyle(ink)
+                            .accessibilityIdentifier(timerIdentifier)
+                    }
+                }
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(WTFont.text(20, .semibold))
+                    .foregroundStyle(ink)
+                Text(detail)
+                    .font(WTFont.text(14, .regular))
+                    .foregroundStyle(ink.opacity(Self.mutedInk))
+            }
+            .padding(.top, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(accessibilityText)
+            .accessibilityIdentifier(identifier)
+
+            WTTag(reward, outlined: ink)
+                .padding(.top, 16)
+                .accessibilityHidden(true)
+        }
+        .padding(22)
+        .background(theme.inverseColor, in: RoundedRectangle(cornerRadius: WTRadius.card, style: .continuous))
+        .animation(WTAnimation.fade, value: isDone)
+    }
+
+    /// Другорядний текст на інверсній картці — `.inv .body{opacity:.7}`.
+    static let mutedInk = 0.7
+
+    private var classic: some View {
         HStack(spacing: 12) {
             ZStack {
                 Circle().fill(theme.accent)

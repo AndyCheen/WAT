@@ -69,8 +69,8 @@ public struct DeveloperScreen: View {
                 .accessibilityIdentifier("developer.design.\(item.rawValue)")
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
-            DeveloperNote("Діє одразу й живе між запусками; віджети теж перемальовуються. Поки міняються кольори, "
-                          + "шрифт і форма кнопок — будова екранів за макетами прийде наступними задачами.")
+            DeveloperNote("Діє одразу й живе між запусками; віджети теж перемальовуються. За макетами вже — кольори, "
+                          + "шрифт, вкладки й «Сьогодні»; решта екранів прийде наступними задачами.")
         }
     }
 

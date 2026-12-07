@@ -206,8 +206,7 @@ public struct RootView: View {
     private var tabBar: some View {
             WTTabBar(
                 items: AppTab.allCases.map {
-                    WTTabItem(id: $0.rawValue, icon: $0.icon, title: $0.title,
-                              hasNews: $0 == .learn && tab != .learn && services.hasLearnNews)
+                    WTTabItem(id: $0.rawValue, icon: $0.icon, title: $0.title, hasNews: hasNews($0))
                 },
                 selection: tab.rawValue,
                 onSelect: { id in
@@ -218,6 +217,17 @@ public struct RootView: View {
             .padding(.bottom, WTTabBar.bottomOffset)
             .ignoresSafeArea(edges: .bottom)
             .transition(.opacity)
+    }
+
+    /// Крапка «нове» на вкладці — те, що в поточному дизайні горіло на книжці й на краплі рівня в шапці головного
+    /// (WAT-73: у шапці «Сьогодні» нових дизайнів рівня немає). На відкритій вкладці не горить.
+    private func hasNews(_ item: AppTab) -> Bool {
+        guard item != tab else { return false }
+        switch item {
+        case .learn: return services.hasLearnNews
+        case .progress: return services.gamification.hasUnseenAchievements
+        case .today, .stats: return false
+        }
     }
 
     /// Вкладка, якщо дизайн їх має, інакше — екран стека.

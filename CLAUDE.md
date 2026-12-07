@@ -19,7 +19,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 make project        # xcodegen generate
 make build          # збірка в симулятор (пінить -derivedDataPath DerivedData)
-make test-packages  # 986 unit-тестів 10 пакетів (+19 аудиту на вимогу), без симулятора — швидкий цикл
+make test-packages  # 995 unit-тестів 10 пакетів (+19 аудиту на вимогу), без симулятора — швидкий цикл
 make test-ui        # 74 e2e-сценарії (XCUITest) у симуляторі
 make test           # обидва набори
 make install        # build + встановити й запустити в booted-симуляторі
@@ -390,8 +390,15 @@ Features → Widgets → DesignSystem → Core
   (`LineIconCatalog.swift`, розбір — `SVGPath`). `WTIcons` у нових дизайнах малюють їх замість SF Symbols. Емодзі
   досягнень, призів і шляху рівнів — `WTGlyph`: каталоги лишаються з емодзі, значок — з таблиці в `Glyph.swift`;
   нове емодзі в каталозі без рядка там ламає `DesignStructureTests`.
-- Далі за макетами — «Сьогодні» (WAT-73), «Статистика» й «Прогрес» (WAT-74), «Знання», налаштування, онбординг і
-  віджети (WAT-75), текстури «Графіту» (WAT-76).
+- **«Сьогодні»** (WAT-73): у `HomeScreen` дві розкладки — `theme.design == .classic` чи ні; модель і дії спільні.
+  Циферблат доби — `WTDayDial` (лише малює), що малювати — чиста `DayDialPresenter`: дуги — ті самі `GoalBlock`, «ще N
+  мл до …» — тими самими числами, що капсула й чекпоінт (до 90 % цілі, вгору до 50). Чипи — `WTAmountChips`, кнопка —
+  `WTWideButton`: чип лише обирає, вибір — позиція (дублі кнопок дозволені) в `UserProfile.selectedPortionIndex`
+  (`HydrationService.selectedPortionIndex()`, типово середня). Виконані завдання лишаються в списку з галочкою
+  (`questBlock(showCompleted: true)`), рівня в шапці немає — крапка нових досягнень на вкладці «Прогрес». Картка
+  несподіваного й тост у нових дизайнах — інверсні (`theme.inverseColor`), тост — угорі.
+- Далі за макетами — «Статистика» й «Прогрес» (WAT-74), «Знання», налаштування, онбординг і віджети (WAT-75), текстури
+  «Графіту» (WAT-76).
 
 ### Режим розробника (WAT-68)
 

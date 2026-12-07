@@ -50,15 +50,21 @@ public struct HomeScreen: View {
             theme.screen.ignoresSafeArea()
 
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 0) {
-                    header
-                    ring
-                    quickAdd
-                    tasks
-                    history
+                Group {
+                    if theme.design == .classic {
+                        VStack(alignment: .leading, spacing: 0) {
+                            header
+                            ring
+                            quickAdd
+                            tasks
+                            history
+                        }
+                        .padding(.horizontal, WTSpacing.screenSideHome)
+                    } else {
+                        today
+                    }
                 }
                 .wtScreenTopPadding()
-                .padding(.horizontal, WTSpacing.screenSideHome)
                 .padding(.bottom, WTSpacing.screenBottom)
                 .wtNoTopOverscroll()
             }
@@ -373,13 +379,187 @@ public struct HomeScreen: View {
         .accessibilityIdentifier("home.history")
     }
 
+    // MARK: - «Сьогодні» нових дизайнів (WAT-73)
+
+    /// Секція `#today` макетів: шапка з датою, серією й шестернею, циферблат доби, чипи порцій з однією кнопкою;
+    /// нижче під прокруткою — несподіване, завдання й порції дня.
+    private var today: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            todayHeader
+            dial
+                .padding(.top, WTSpacing.todayGap)
+            portionPicker
+                .padding(.top, WTSpacing.todayBlock)
+            todayTasks
+            portions
+        }
+        .padding(.horizontal, WTSpacing.screenSide)
+    }
+
+    private var todayHeader: some View {
+        HStack(spacing: 8) {
+            Text(model.dateTitle)
+                .font(WTFont.text(12, .regular))
+                .foregroundStyle(theme.textMuted)
+                .accessibilityIdentifier("home.date")
+            Spacer(minLength: 8)
+            // Серія — пігулка; тап — календар серії, як крапки чи крапля в поточному дизайні.
+            Button { model.present(.calendar) } label: {
+                WTStreakDrop(count: model.streakDays, numberColor: theme.textPrimary)
+                    .frame(height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(WTPressStyle(scale: 0.94))
+            .accessibilityLabel("Серія: \(ReportFormat.daysWord(model.streakDays, withNumber: true))")
+            .accessibilityIdentifier("home.weekDots")
+            WTOutlineIconButton(.gear, action: onOpenSettings)
+                .accessibilityLabel("Налаштування")
+                .accessibilityIdentifier("home.settings")
+        }
+    }
+
+    /// Циферблат будить `TimelineView` щохвилини — крапка «зараз» і «ще N мл до …» рухаються й без дії.
+    private var dial: some View {
+        TimelineView(.everyMinute) { _ in
+            let dial = model.dayDial()
+            VStack(spacing: 10) {
+                Button(action: onOpenStats) {
+                    WTDayDial(arcs: dial.arcs, ticks: dial.ticks, now: dial.now, amount: dial.amount, unit: dial.unit,
+                              caption: dial.caption, line: dial.line, legend: dial.legend)
+                }
+                .buttonStyle(WTPressStyle(scale: 0.98, opacity: 0.85))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(dial.accessibilityLabel)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("home.dial")
+
+                if let note = model.cappedNote {
+                    Text(note)
+                        .font(WTFont.text(12, .regular))
+                        .foregroundStyle(theme.textMuted)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                        .accessibilityIdentifier("home.cappedNote")
+                }
+            }
+        }
+    }
+
+    /// Чипи й одна кнопка: чип лише обирає обʼєм (і він запамʼятовується), додає — кнопка. «Інше» — окремий екран.
+    private var portionPicker: some View {
+        VStack(spacing: 12) {
+            WTAmountChips(
+                options: model.quickAmounts.enumerated().map { WTOption(id: "\($0.offset)", title: chipTitle($0.element)) }
+                    + [WTOption(id: Self.customChip, title: "Інше")],
+                selection: "\(model.selectedPortionIndex)",
+                identifierPrefix: "home.portion"
+            ) { id in
+                if id == Self.customChip { model.openCustom() } else if let index = Int(id) { model.selectPortion(at: index) }
+            }
+            WTWideButton(model.selectedPortionMl.map { "Додати \(model.volumeUnit.label($0))" } ?? "Додати воду") {
+                model.addSelected()
+            }
+            .accessibilityIdentifier("home.add.selected")
+        }
+    }
+
+    private static let customChip = "custom"
+
+    /// «250» без одиниці, як у макеті: одиниця — на кнопці «Додати 250 мл». Від літра й в унціях — з одиницею,
+    /// інакше «1.5» читалось би як півтора мілілітра.
+    private func chipTitle(_ ml: Int) -> String {
+        model.volumeUnit.isMetric && ml < 1000 ? "\(ml)" : model.volumeUnit.label(ml)
+    }
+
+    private var todayTasks: some View {
+        TimelineView(.everyMinute) { _ in
+            let block = model.questBlock(showCompleted: true)
+            VStack(alignment: .leading, spacing: 0) {
+                if let surprise = block.surprise {
+                    surpriseCard(surprise)
+                        .padding(.top, WTSpacing.todayBlock)
+                        .transition(WTSurpriseCard.appearance(reduceMotion: reduceMotion))
+                }
+                if let today = block.today {
+                    let done = today.rows.filter(\.isDone).count
+                    WTSectionTitle(QuestPresenter.tasksTitle,
+                                   detail: today.rows.isEmpty ? nil : QuestPresenter.doneOf(done, today.rows.count))
+                        .padding(.top, WTSpacing.todayBlock)
+                        .padding(.bottom, WTSpacing.todaySectionGap)
+                        .accessibilityIdentifier("home.tasks.today")
+                    questGroup(today, emptyId: "home.tasks.allDailyDone")
+                }
+                if let week = block.week {
+                    WTSectionTitle(QuestPresenter.weekTitle,
+                                   detail: block.weekDaysLeft.map(QuestPresenter.weekDaysLeftDetail))
+                        .padding(.top, WTSpacing.todayGap * 3)
+                        .padding(.bottom, WTSpacing.todaySectionGap)
+                        .accessibilityIdentifier("home.tasks.week")
+                    questGroup(week, emptyId: model.questBoard.weekly.isEmpty
+                               ? "home.tasks.weeklyStartsMonday" : "home.tasks.weekClosed")
+                }
+            }
+            .animation(WTAnimation.slideIn, value: block.surprise?.id)
+        }
+    }
+
+    private func questGroup(_ section: QuestBlock.Section, emptyId: String) -> some View {
+        WTGroup {
+            ForEach(Array(section.rows.enumerated()), id: \.element.id) { index, quest in
+                WTQuestLine(
+                    title: model.questTitle(quest), detail: model.questProgress(quest), isDone: quest.isDone,
+                    xp: model.questXp(quest), showsDivider: index < section.rows.count - 1 || section.empty != nil,
+                    isCelebrating: model.isCelebrating(quest), accessibilityLabel: model.questAccessibilityLabel(quest)
+                )
+                .wtCelebrationHold(model.isCelebrating(quest)) { model.finishQuestCelebration(quest.id) }
+                .accessibilityIdentifier("quest.row.\(quest.key)")
+            }
+            if let empty = section.empty {
+                Text(empty)
+                    .font(WTFont.text(14, .regular))
+                    .foregroundStyle(theme.textMuted)
+                    .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+                    .accessibilityIdentifier(emptyId)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var portions: some View {
+        if !model.history.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                WTSectionTitle("Порції", detail: "\(model.history.count)")
+                    .padding(.bottom, WTSpacing.todaySectionGap)
+                WTGroup {
+                    ForEach(Array(model.history.enumerated()), id: \.element.id) { index, item in
+                        WTPortionLine(
+                            time: item.timeLabel, amount: model.volumeUnit.portion(item.amountMl),
+                            isOpen: model.openHistoryId == item.id, showsDivider: index < model.history.count - 1,
+                            onTap: { withAnimation(WTAnimation.fade) { model.toggleHistory(id: item.id) } },
+                            onDelete: { model.remove(id: item.id) }
+                        )
+                    }
+                }
+                Text("Тапни порцію, щоб видалити")
+                    .font(WTFont.text(12, .regular))
+                    .foregroundStyle(theme.textMuted)
+                    .padding(.top, 10)
+                    .padding(.horizontal, 4)
+            }
+            .padding(.top, WTSpacing.todayBlock)
+            .accessibilityIdentifier("home.history")
+        }
+    }
+
     // MARK: - Тост
 
     @ViewBuilder
     private var toast: some View {
         if let toast = model.toast {
+            // У нових дизайнах — угорі (`.toast{top:58px}` макета): унизу нижня панель і кнопка «Додати».
+            let onTop = theme.design != .classic
             VStack {
-                Spacer()
+                if !onTop { Spacer() }
                 WTToast(
                     toast.message,
                     actionTitle: toast.actionTitle,
@@ -389,10 +569,12 @@ public struct HomeScreen: View {
                 // Два видалення поспіль дають однаковий текст — без `id` таймер
                 // автозникнення успадкувався б від попереднього тоста.
                 .id(toast.id)
-                .padding(.bottom, 28)
+                .padding(.bottom, onTop ? 0 : 28)
+                .padding(.top, onTop ? WTSpacing.toastTop : 0)
+                if onTop { Spacer() }
             }
             .zIndex(8)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .transition(.move(edge: onTop ? .top : .bottom).combined(with: .opacity))
         }
     }
 

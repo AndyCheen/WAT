@@ -220,6 +220,12 @@ public enum WTSpacing {
     /// й останнім рядком прокрутки.
     public static let tabBarSide: CGFloat = 24
     public static let tabBarGap: CGFloat = 12
+    /// «Сьогодні» нових дизайнів (WAT-73): `.sp8` між шапкою й циферблатом, `.sp32` між блоками, `.sp12` під
+    /// заголовком секції; тост — `top:58px` від верху кадру, тобто трохи нижче безпечної зони.
+    public static let todayGap: CGFloat = 8
+    public static let todayBlock: CGFloat = 32
+    public static let todaySectionGap: CGFloat = 12
+    public static let toastTop: CGFloat = 4
 }
 
 public struct WTShadow {
