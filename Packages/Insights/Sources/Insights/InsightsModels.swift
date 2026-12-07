@@ -195,6 +195,8 @@ public enum VolumeChartMode: Int, CaseIterable, Sendable, Identifiable {
     /// 12 місяців (ТЗ §7 «рік», WAT-67): середнє за активний день місяця проти денної норми — місяці різної довжини
     /// й неповний поточний місяць суми порівнювати не дали б.
     case months12 = 2
+    /// 30 днів по днях — «Місяць» нових дизайнів (WAT-74): там місяць — це дні, а не тижні.
+    case days30 = 3
 
     public var id: Int { rawValue }
     public var title: String {
@@ -202,6 +204,10 @@ public enum VolumeChartMode: Int, CaseIterable, Sendable, Identifiable {
         case .days7: return "7 днів"
         case .weeks8: return "8 тижнів"
         case .months12: return "Рік"
+        case .days30: return "30 днів"
         }
     }
+
+    /// Вкладки «Обʼєму по днях» поточного дизайну: «30 днів» там не потрібні — є «8 тижнів».
+    public static let classic: [VolumeChartMode] = [.days7, .weeks8, .months12]
 }

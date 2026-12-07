@@ -53,6 +53,7 @@ public final class InsightsService {
         case .days7: return dailyVolumeChart(days: 7)
         case .weeks8: return weeklyVolumeChart(weeks: 8)
         case .months12: return monthlyVolumeChart(months: 12)
+        case .days30: return dailyVolumeChart(days: 30)
         }
     }
 
