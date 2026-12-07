@@ -7,7 +7,8 @@ import Gamification
 public struct ProgressScreen: View {
     @Environment(\.wtTheme) private var theme
     @State private var model: ProgressViewModel
-    private let onBack: () -> Void
+    /// `nil` — екран є вкладкою нижньої панелі (WAT-72), кнопки «назад» немає.
+    private let onBack: (() -> Void)?
     private let onOpenAllAchievements: () -> Void
     private let onOpenAllPrizes: () -> Void
     private let onOpenLearn: (String) -> Void
@@ -17,7 +18,7 @@ public struct ProgressScreen: View {
     public init(
         services: AppServices,
         opensLevelRoad: Bool = false,
-        onBack: @escaping () -> Void,
+        onBack: (() -> Void)?,
         onOpenAllAchievements: @escaping () -> Void,
         onOpenAllPrizes: @escaping () -> Void,
         onOpenLearn: @escaping (String) -> Void = { _ in }
@@ -35,14 +36,16 @@ public struct ProgressScreen: View {
 
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
-                    HStack {
-                        WTCircleButton(size: 38, action: onBack) {
-                            WTIcons.chevronLeft(color: theme.accent)
+                    if let onBack {
+                        HStack {
+                            WTCircleButton(size: 38, action: onBack) {
+                                WTIcons.chevronLeft(color: theme.accent)
+                            }
+                            .accessibilityIdentifier("progress.back")
+                            Spacer()
                         }
-                        .accessibilityIdentifier("progress.back")
-                        Spacer()
+                        .padding(.bottom, 20)
                     }
-                    .padding(.bottom, 20)
 
                     // Завдань на 3f немає (WAT-35, SPEC-QUESTS §1): вони — лише на головному. 3f — довга гра.
                     levelBlock
@@ -71,6 +74,7 @@ public struct ProgressScreen: View {
                 PrizeDetailModal(model: model.prizes, selection: selection)
             }
         }
+        .wtHidesTabBar(model.showLevelRoad || model.selectedAchievement != nil || model.prizes.selected != nil)
         .onAppear { model.reload() }
         .onChange(of: model.epoch) { model.reload() }
         .wtFeedback(trigger: model.selectedAchievement?.key) { $0 == nil ? nil : .tap }

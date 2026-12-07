@@ -554,7 +554,7 @@ public struct ButtonWidgetView: View {
                             Text("+" + WidgetPresenter.number(first, unit: day.unit)).font(WTFont.number(28))
                             Text(WidgetPresenter.unitWord(first, unit: day.unit)).font(WTFont.text(12, .heavy)).opacity(0.9)
                         }
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(theme.isTinted ? Color.white : theme.onAccent)
                     }
                     .frame(width: 96, height: 96)
                 }
@@ -667,7 +667,8 @@ private struct LevelBadge: View {
     let size: CGFloat
 
     var body: some View {
-        WTLevelDrop(level: level, color: theme.isTinted ? Color.white.opacity(0.3) : theme.accent, size: size)
+        WTLevelDrop(level: level, color: theme.isTinted ? Color.white.opacity(0.3) : theme.accent,
+                    ink: theme.isTinted ? .white : theme.onAccent, size: size)
             .widgetAccentable(!theme.isTinted)
     }
 }

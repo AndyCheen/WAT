@@ -5,6 +5,7 @@ import Persistence
 import Hydration
 import Gamification
 import Notifications
+import DesignSystem
 @testable import Features
 
 /// Режим розробника (WAT-68) на рівні `AppServices`: дії з днями, годинник, скидання, тексти.
@@ -33,10 +34,31 @@ final class DeveloperFeatureTests: XCTestCase {
 
     override func tearDown() async throws {
         DeveloperSettings.defaults = .standard
+        WTDesign.active = .classic
         try await super.tearDown()
     }
 
     private func day(_ number: Int) -> DayKey { DayKey(rawValue: String(format: "2026-10-%02d", number)) }
+
+    // MARK: - Дизайн (WAT-70)
+
+    func testDesignSwitchPersistsAndReachesWidgets() {
+        XCTAssertEqual(services.design, .classic)
+        services.setDesign(.graphite)
+
+        XCTAssertEqual(DeveloperSettings.design, .graphite, "живе між запусками")
+        XCTAssertEqual(WTDesign.active, .graphite, "статичні кольори й шрифти — одразу")
+        XCTAssertEqual(services.makeWidgetSnapshot(plan: services.notifications.lastPlan).design, .graphite)
+
+        let relaunched = AppServices(container: Database.makeInMemoryContainer(), clock: clock)
+        XCTAssertEqual(relaunched.design, .graphite)
+    }
+
+    /// Дизайн, якого вже немає в переліку, — поточний, а не падіння.
+    func testUnknownDesignFallsBackToClassic() {
+        defaults.set("removed", forKey: DeveloperSettings.designKey)
+        XCTAssertEqual(DeveloperSettings.design, .classic)
+    }
 
     // MARK: - Дні
 

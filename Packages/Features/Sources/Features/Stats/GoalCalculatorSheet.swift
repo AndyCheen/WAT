@@ -69,7 +69,7 @@ struct GoalCalculatorSheet: View {
                 Button { model.applyCalculatedGoal() } label: {
                     Text("Застосувати")
                         .font(WTFont.display(15, .semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(theme.onAccent)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
                         .background(theme.accent, in: RoundedRectangle(cornerRadius: WTRadius.control, style: .continuous))

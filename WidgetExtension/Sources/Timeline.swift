@@ -2,6 +2,7 @@ import WidgetKit
 import SwiftUI
 import Core
 import Widgets
+import DesignSystem
 
 /// Запис таймлайну: що малювати о `date`. `content == nil` — знімка ще немає, «Відкрий застосунок».
 struct SnapshotEntry: TimelineEntry {
@@ -40,12 +41,17 @@ enum SnapshotTimeline {
     static func sample() -> SnapshotEntry {
         let calendar = CalendarService(clock: SystemClock())
         let noon = WidgetTimeline.date(of: calendar.today, minute: 13 * 60 + 25, calendar: calendar) ?? calendar.now
-        return entry(WidgetSnapshot.sample(at: noon, calendar: calendar), at: noon, calendar: calendar)
+        var sample = WidgetSnapshot.sample(at: noon, calendar: calendar)
+        // Зразок — у дизайні застосунку, як і справжні записи (WAT-70).
+        sample.designRaw = WidgetSnapshotStore.shared.read()?.designRaw
+        return entry(sample, at: noon, calendar: calendar)
     }
 
     private static func entry(_ snapshot: WidgetSnapshot?, at date: Date, calendar: CalendarService,
                               pickerOpen: Bool = false) -> SnapshotEntry {
         guard let snapshot else { return SnapshotEntry(date: date, content: nil, relevance: nil) }
+        // Статичні кольори й шрифти віджета (`WTColor`, `WTFont`) читають дизайн звідси — до малювання (WAT-70).
+        WTDesign.active = snapshot.design
         let content = WidgetContent(snapshot: snapshot, at: date, calendar: calendar, customPickerOpen: pickerOpen)
         return SnapshotEntry(date: date, content: content,
                              relevance: TimelineEntryRelevance(score: WidgetTimeline.relevance(content.day)))

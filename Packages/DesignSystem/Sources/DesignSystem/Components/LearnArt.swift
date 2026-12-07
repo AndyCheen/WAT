@@ -8,15 +8,17 @@ import SwiftUI
 
 public extension WTTheme {
     /// Верх «води» полиці «Вода й тіло» — між `ringStart` і `ringEnd`.
-    var learnWaterTop: Color { isDark ? Color(hex: "#65a0fa") : Color(hex: "#95ccf8") }
+    var learnWaterTop: Color { deep ?? (isDark ? Color(hex: "#65a0fa") : Color(hex: "#95ccf8")) }
     /// «Звички»: глибока вода до нічного неба віджетів.
     var learnDeepStops: [Color] {
-        isDark ? [Color(hex: "#3b6ef5"), WTColor.nightSkyTop, WTColor.nightSkyBottom]
+        if let deep, let inverse { return isDark ? [deep, screen] : [deep, inverse] }
+        return isDark ? [Color(hex: "#3b6ef5"), WTColor.nightSkyTop, WTColor.nightSkyBottom]
                : [Color(hex: "#6bb6f2"), Color(hex: "#3b6ef5"), WTColor.nightSkyTop]
     }
     /// «Застосунок»: теплий фон призів.
     var learnWarmStops: [Color] {
-        isDark ? [Color(hex: "#3a2a1c"), Color(hex: "#2a1f16")] : [Color(hex: "#fff8ec"), WTColor.prizeIconBg]
+        if deep != nil { return [screen, chip] }
+        return isDark ? [Color(hex: "#3a2a1c"), Color(hex: "#2a1f16")] : [Color(hex: "#fff8ec"), WTColor.prizeIconBg]
     }
 }
 

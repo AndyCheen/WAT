@@ -19,6 +19,8 @@ public struct HomeScreen: View {
     private let onOpenLearn: (String?) -> Void
     /// Головний — верхній екран стека. Пропозиція графіка не з'являється під іншим екраном (WAT-41).
     private let isOnTop: () -> Bool
+    /// Кнопка-книжка «Знань» у шапці. У нових дизайнах «Знання» — вкладка нижньої панелі (WAT-72).
+    private let showsLearnButton: Bool
 
     public init(
         services: AppServices,
@@ -28,7 +30,8 @@ public struct HomeScreen: View {
         onOpenStats: @escaping () -> Void,
         onOpenPrize: @escaping (String) -> Void = { _ in },
         onOpenLearn: @escaping (String?) -> Void = { _ in },
-        isOnTop: @escaping () -> Bool = { true }
+        isOnTop: @escaping () -> Bool = { true },
+        showsLearnButton: Bool = true
     ) {
         self.services = services
         _model = State(initialValue: HomeViewModel(services: services))
@@ -39,6 +42,7 @@ public struct HomeScreen: View {
         self.onOpenPrize = onOpenPrize
         self.onOpenLearn = onOpenLearn
         self.isOnTop = isOnTop
+        self.showsLearnButton = showsLearnButton
     }
 
     public var body: some View {
@@ -72,6 +76,7 @@ public struct HomeScreen: View {
                 AchievementDetailModal(item: item, onClose: { model.dismissAchievement() })
             }
         }
+        .wtHidesTabBar(model.sheet != nil || model.achievementDetail != nil)
         .onAppear {
             model.onOpenPrize = onOpenPrize
             model.onOpenLevelRoad = onOpenLevelRoad
@@ -120,15 +125,17 @@ public struct HomeScreen: View {
             .accessibilityIdentifier("home.settings")
 
             // «Знання» (SPEC-LEARN §3.1): крапка — до першого відкриття й для історій з оновлення.
-            WTCircleButton(size: 42, action: { onOpenLearn(nil) }) {
-                WTIcons.book(color: theme.accent)
+            if showsLearnButton {
+                WTCircleButton(size: 42, action: { onOpenLearn(nil) }) {
+                    WTIcons.book(color: theme.accent)
+                }
+                .overlay(alignment: .topTrailing) {
+                    if model.hasLearnNews { WTNewDot().offset(x: 1, y: -1) }
+                }
+                .accessibilityLabel("Знання")
+                .accessibilityValue(model.hasLearnNews ? "є нове" : "")
+                .accessibilityIdentifier("home.learn")
             }
-            .overlay(alignment: .topTrailing) {
-                if model.hasLearnNews { WTNewDot().offset(x: 1, y: -1) }
-            }
-            .accessibilityLabel("Знання")
-            .accessibilityValue(model.hasLearnNews ? "є нове" : "")
-            .accessibilityIdentifier("home.learn")
 
             Spacer()
 
@@ -160,6 +167,7 @@ public struct HomeScreen: View {
                     WTLevelDrop(
                         level: model.level.level,
                         color: theme.accent,
+                        ink: theme.onAccent,
                         hasBadge: model.hasNewAchievements,
                         badgeBorder: theme.screen
                     )

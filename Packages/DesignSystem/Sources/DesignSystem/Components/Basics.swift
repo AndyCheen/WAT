@@ -34,7 +34,8 @@ public struct WTSectionLabel: View {
 
     public var body: some View {
         Text(title)
-            .font(WTFont.text(size, .heavy))
+            // Надрядок: у «Графітах» — моноширинний (WAT-70).
+            .font(WTFont.overline(size, .heavy))
             .tracking(0.3)
             .foregroundStyle(color ?? theme.textMuted)
     }
@@ -116,7 +117,7 @@ public struct WTPrimaryButton: View {
         Button(action: action) {
             Text(title)
                 .font(WTFont.display(18, .semibold))
-                .foregroundStyle(isEnabled ? .white : theme.textMuted)
+                .foregroundStyle(isEnabled ? theme.onAccent : theme.textMuted)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 17)
                 .background(
@@ -146,7 +147,7 @@ public struct WTQuickButton: View {
         Button(action: action) {
             Text(title)
                 .font(WTFont.display(16, .semibold))
-                .foregroundStyle(isAccent ? .white : theme.textButton)
+                .foregroundStyle(isAccent ? theme.onAccent : theme.textButton)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 15)
                 .background(
@@ -175,7 +176,7 @@ public struct WTChip: View {
         Button(action: action) {
             Text(title)
                 .font(WTFont.text(14, .bold))
-                .foregroundStyle(isSelected ? .white : theme.textPrimary)
+                .foregroundStyle(isSelected ? theme.onAccent : theme.textPrimary)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
                 .background(isSelected ? theme.accent : theme.chip, in: Capsule())
@@ -230,8 +231,9 @@ public struct WTToggle: View {
                 Capsule()
                     .fill(isOn ? theme.accent : theme.dotOff)
                     .frame(width: 52, height: 31)
+                // На світлому акценті «Графіту» темної теми білий кружок зливався б із доріжкою.
                 Circle()
-                    .fill(.white)
+                    .fill(isOn ? theme.onAccent : .white)
                     .frame(width: 25, height: 25)
                     .wtShadow(.knob)
                     .padding(.horizontal, 3)
@@ -264,7 +266,7 @@ public struct WTSegmentedTabs: View {
                 Button { onSelect(index) } label: {
                     Text(title)
                         .font(WTFont.display(filled ? 14 : 13, .semibold))
-                        .foregroundStyle(index == selection ? .white : theme.textPrimary)
+                        .foregroundStyle(index == selection ? theme.onAccent : theme.textPrimary)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, filled ? 10 : 10)
                         .background(
@@ -328,7 +330,7 @@ public struct WTChipTabs: View {
                     Button { onSelect(option.id) } label: {
                         Text(option.title)
                             .font(WTFont.display(14, .semibold))
-                            .foregroundStyle(isSelected ? .white : theme.textPrimary)
+                            .foregroundStyle(isSelected ? theme.onAccent : theme.textPrimary)
                             .padding(.horizontal, 14)
                             .frame(height: 36)
                             .background(isSelected ? theme.accent : theme.chip, in: Capsule())
@@ -384,7 +386,7 @@ public struct WTFilterButton: View {
                     Button(action: onOpen) {
                         Text(activeTitle)
                             .font(WTFont.text(13, .bold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(theme.onAccent)
                             .padding(.leading, 14)
                             .padding(.trailing, 6)
                             .frame(height: 36)
@@ -396,7 +398,7 @@ public struct WTFilterButton: View {
                     .accessibilityIdentifier(identifier)
 
                     Button(action: onClear) {
-                        WTIcons.close(color: .white.opacity(0.85), size: 11)
+                        WTIcons.close(color: theme.onAccent.opacity(0.85), size: 11)
                             .frame(width: 28, height: 36)
                             .padding(.trailing, 4)
                             .contentShape(Rectangle())

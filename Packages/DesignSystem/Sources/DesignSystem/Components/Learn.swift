@@ -5,10 +5,15 @@ import SwiftUI
 
 public extension WTIcons {
     /// «Знання» — кнопка в шапці головного.
+    @ViewBuilder
     static func book(color: Color, size: CGFloat = 19) -> some View {
-        Image(systemName: "book")
-            .font(.system(size: size, weight: .medium))
-            .foregroundStyle(color)
+        if let line = lineIcon(.book, color: color, size: size) {
+            line
+        } else {
+            Image(systemName: "book")
+                .font(.system(size: size, weight: .medium))
+                .foregroundStyle(color)
+        }
     }
 }
 
@@ -80,7 +85,7 @@ public struct WTLearnCover: View {
     private func corner(_ ink: WTLearnInk) -> some View {
         switch badge {
         case .read:
-            WTIcons.check(color: style.isOnColor ? theme.waterDeep : .white, size: 11)
+            WTIcons.check(color: style.isOnColor ? theme.waterDeep : WTColor.onInk, size: 11)
                 .frame(width: 24, height: 24)
                 .background(style.isOnColor ? Color.white.opacity(0.92) : WTColor.orange, in: Circle())
                 .padding(12)
@@ -89,7 +94,7 @@ public struct WTLearnCover: View {
                 .font(WTFont.text(10, .black))
                 .tracking(0.3)
                 .textCase(.uppercase)
-                .foregroundStyle(.white)
+                .foregroundStyle(WTColor.onInk)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
                 .background(WTColor.orange, in: Capsule())
@@ -162,7 +167,7 @@ public struct WTLearnContinueCard<Art: View>: View {
                 .frame(width: 96, height: 112)
             Image(systemName: "play.fill")
                 .font(.system(size: 15))
-                .foregroundStyle(style.isOnColor ? theme.waterDeep : .white)
+                .foregroundStyle(style.isOnColor ? theme.waterDeep : WTColor.onInk)
                 .frame(width: 46, height: 46)
                 .background(style.isOnColor ? Color.white : WTColor.orange, in: Circle())
         }
