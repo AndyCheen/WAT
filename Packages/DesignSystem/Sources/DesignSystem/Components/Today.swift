@@ -185,12 +185,15 @@ public struct WTAmountChips: View {
     private let selection: String?
     private let identifierPrefix: String
     private let onSelect: (String) -> Void
+    private let alignment: Alignment
 
-    public init(options: [WTOption], selection: String?, identifierPrefix: String,
+    /// - Parameter alignment: порції — по центру під циферблатом, період «Статистики» — від лівого краю.
+    public init(options: [WTOption], selection: String?, identifierPrefix: String, alignment: Alignment = .center,
                 onSelect: @escaping (String) -> Void) {
         self.options = options
         self.selection = selection
         self.identifierPrefix = identifierPrefix
+        self.alignment = alignment
         self.onSelect = onSelect
     }
 
@@ -213,7 +216,7 @@ public struct WTAmountChips: View {
                 .accessibilityIdentifier("\(identifierPrefix).\(option.id)")
             }
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: alignment)
         .animation(WTAnimation.fade, value: selection)
         .wtFeedback(.toggle, trigger: selection)
     }

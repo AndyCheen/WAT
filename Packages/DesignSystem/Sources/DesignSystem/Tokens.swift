@@ -226,6 +226,12 @@ public enum WTSpacing {
     public static let todayBlock: CGFloat = 32
     public static let todaySectionGap: CGFloat = 12
     public static let toastTop: CGFloat = 4
+    /// «Статистика», «Прогрес» і «Календар» нових дизайнів (WAT-74): `.sp16` між сусідніми блоками, `.sp24` — між
+    /// групами, `.sp32` — перед секцією з заголовком (`todayBlock`).
+    public static let overviewGap: CGFloat = 16
+    public static let overviewBlock: CGFloat = 24
+    /// Неактивна кнопка (крайній місяць календаря).
+    public static let disabledOpacity: Double = 0.35
 }
 
 public struct WTShadow {
