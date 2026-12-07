@@ -216,6 +216,10 @@ public enum WTSpacing {
     public static let cardPaddingV: CGFloat = 20
     public static let cardPaddingH: CGFloat = 18
     public static let cardGap: CGFloat = 18
+    /// Нижня панель нових дизайнів (WAT-72): поля з боків (`.tabbar{left:24px;right:24px}`) і зазор між нею
+    /// й останнім рядком прокрутки.
+    public static let tabBarSide: CGFloat = 24
+    public static let tabBarGap: CGFloat = 12
 }
 
 public struct WTShadow {

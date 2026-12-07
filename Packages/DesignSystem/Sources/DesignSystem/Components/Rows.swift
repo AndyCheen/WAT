@@ -313,8 +313,7 @@ public struct WTAchievementTile: View {
     public var body: some View {
         Button(action: onTap) {
             VStack(spacing: 8) {
-                Text(emoji)
-                    .font(.system(size: 22))
+                WTGlyph(emoji, size: 22)
                     .opacity(isUnlocked ? 1 : 0.35)
                     .frame(width: 46, height: 46)
                     .background(isUnlocked ? theme.unlockedIconBg : theme.lockedIconBg, in: Circle())
@@ -421,8 +420,7 @@ public struct WTAchievementBadge: View {
                     .stroke(theme.accent, style: StrokeStyle(lineWidth: Self.ringWidth, lineCap: .round))
                     .rotationEffect(.degrees(-90))
             }
-            Text(emoji)
-                .font(.system(size: 21))
+            WTGlyph(emoji, size: 21)
                 .opacity(isUnlocked ? 1 : 0.35)
         }
         // Кільце стоїть по внутрішньому краю кола, а не виходить за 48 pt.
@@ -520,7 +518,7 @@ public struct WTSurpriseCard: View {
         HStack(spacing: 12) {
             ZStack {
                 Circle().fill(theme.accent)
-                Text("⚡").font(.system(size: 19))
+                WTGlyph("⚡", size: 19, color: theme.onAccent)
             }
             .frame(width: Self.iconSize, height: Self.iconSize)
 

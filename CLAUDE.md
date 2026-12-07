@@ -19,7 +19,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 make project        # xcodegen generate
 make build          # збірка в симулятор (пінить -derivedDataPath DerivedData)
-make test-packages  # 975 unit-тестів 10 пакетів (+19 аудиту на вимогу), без симулятора — швидкий цикл
+make test-packages  # 986 unit-тестів 10 пакетів (+19 аудиту на вимогу), без симулятора — швидкий цикл
 make test-ui        # 74 e2e-сценарії (XCUITest) у симуляторі
 make test           # обидва набори
 make install        # build + встановити й запустити в booted-симуляторі
@@ -381,7 +381,17 @@ Features → Widgets → DesignSystem → Core
 - Новий дизайн — `case` і його `WTDesignTones` (імена як у CSS макетів): тема — `WTTheme.make(_:dark:)`, фіксовані кольори —
   `WTColor` через `designed(_:)`, шрифт — Manrope на все (`WTFont.Family.manrope`), надрядки «Графітів» — IBM Plex Mono
   (`WTFont.overline`). Шрифти — `App/Resources/Fonts`, у `UIAppFonts` обох цілей.
-- Поки міняються лише палітра, шрифт, тіні й форма кнопок; будова екранів за макетами — підзадачі WAT-72…76.
+- **Будова** (WAT-72): нижня панель «Сьогодні · Статистика · Прогрес · Знання» — `WTDesign.hasTabBar`, `AppTab` і
+  `tabRoot` у `RootView`. Вкладка — корінь стека, решта екранів лягає поверх без панелі. Маршрут-вкладку
+  (`stats` / `progress` / `learn`) зі сповіщення, віджета чи `--start-screen` перекладає в вкладку `RootView.split`,
+  з головного — `open(_:)`; на вкладці ці екрани без «назад» (`onBack: nil`). Вікно поверх вкладки ховає панель —
+  `.wtHidesTabBar(_:)` (інакше вона лягла б на кнопку дії). `WTSheet` у нових дизайнах — сторінка на весь екран із ✕.
+- **Значки** (WAT-72): лінійні з макетів — `WTLineIcon` / `WTLineIconName`, шляхи SVG тими самими рядками
+  (`LineIconCatalog.swift`, розбір — `SVGPath`). `WTIcons` у нових дизайнах малюють їх замість SF Symbols. Емодзі
+  досягнень, призів і шляху рівнів — `WTGlyph`: каталоги лишаються з емодзі, значок — з таблиці в `Glyph.swift`;
+  нове емодзі в каталозі без рядка там ламає `DesignStructureTests`.
+- Далі за макетами — «Сьогодні» (WAT-73), «Статистика» й «Прогрес» (WAT-74), «Знання», налаштування, онбординг і
+  віджети (WAT-75), текстури «Графіту» (WAT-76).
 
 ### Режим розробника (WAT-68)
 

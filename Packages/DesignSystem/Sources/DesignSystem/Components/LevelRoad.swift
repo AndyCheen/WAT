@@ -266,7 +266,7 @@ struct WTRoadIconView: View {
                             .font(WTFont.text(11, .heavy))
                             .foregroundStyle(theme.textMuted)
                     }
-                    tile(Text(emoji).font(.system(size: 19)), side: 38)
+                    tile(WTGlyph(emoji, size: 19), side: 38)
                 }
             }
             .accessibilityHidden(true)
@@ -301,15 +301,20 @@ struct WTRoadIconView: View {
     private var glyph: some View {
         switch icon {
         case .single(let emoji, _):
-            Text(emoji).font(.system(size: size * 0.5))
+            WTGlyph(emoji, size: size * 0.5)
         case .combo(let emojis):
-            Text(emojis.joined()).font(.system(size: size * 0.38)).tracking(-2)
+            if theme.design == .classic {
+                Text(emojis.joined()).font(.system(size: size * 0.38)).tracking(-2)
+            } else {
+                HStack(spacing: 0) {
+                    ForEach(Array(emojis.enumerated()), id: \.offset) { _, emoji in WTGlyph(emoji, size: size * 0.3) }
+                }
+            }
         case .gift:
             // Похитування — від часу, а не `withAnimation(.repeatForever)` в `onAppear`: така транзакція
             // підхоплювала зсуви інших вʼюх, і шапка вікна починала «плавати».
             TimelineView(.animation(paused: reduceMotion)) { context in
-                Text("🎁")
-                    .font(.system(size: size * 0.54))
+                WTGlyph("🎁", size: size * 0.54)
                     .rotationEffect(.degrees(reduceMotion ? 0 : Self.wiggle(at: context.date)))
             }
         case .unknown:
@@ -428,8 +433,7 @@ public struct WTRoadChoiceCard: View {
         let opacity: Double = isDone ? (isSelected ? 1 : 0.18) : (selectedId == nil || isSelected ? 1 : 0.5)
         return Button { onSelect(option.id) } label: {
             HStack(spacing: 7) {
-                Text(option.emoji)
-                    .font(.system(size: 17))
+                WTGlyph(option.emoji, size: 17)
                     .frame(width: 32, height: 32)
                     .background(theme.prizeIconBg, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .overlay(alignment: .topTrailing) {

@@ -9,10 +9,11 @@ import Insights
 public struct StatsScreen: View {
     @Environment(\.wtTheme) private var theme
     @State private var model: StatsViewModel
-    private let onBack: () -> Void
+    /// `nil` — екран є вкладкою нижньої панелі (WAT-72), кнопки «назад» немає.
+    private let onBack: (() -> Void)?
     private let onOpenReport: ([ReportPeriod]) -> Void
 
-    public init(services: AppServices, onBack: @escaping () -> Void, onOpenReport: @escaping ([ReportPeriod]) -> Void = { _ in }) {
+    public init(services: AppServices, onBack: (() -> Void)?, onOpenReport: @escaping ([ReportPeriod]) -> Void = { _ in }) {
         _model = State(initialValue: StatsViewModel(services: services))
         self.onBack = onBack
         self.onOpenReport = onOpenReport
@@ -44,14 +45,19 @@ public struct StatsScreen: View {
 
             if model.showTypicalInfo { typicalInfoModal.zIndex(11) }
         }
+        .wtHidesTabBar(model.showTypicalInfo)
     }
 
     private var header: some View {
         HStack {
-            WTCircleButton(size: 38, action: onBack) {
-                WTIcons.chevronLeft(color: theme.accent)
+            if let onBack {
+                WTCircleButton(size: 38, action: onBack) {
+                    WTIcons.chevronLeft(color: theme.accent)
+                }
+                .accessibilityIdentifier("stats.back")
+            } else {
+                Color.clear.frame(width: 38, height: 38)
             }
-            .accessibilityIdentifier("stats.back")
             Spacer()
             Text("Норма води")
                 .font(WTFont.display(20, .semibold))

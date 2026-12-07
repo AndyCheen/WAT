@@ -330,7 +330,7 @@ private struct WTCelebrationPageView: View {
                     .font(WTFont.number(60, .bold))
                     .foregroundStyle(Color.white.opacity(0.9))
             } else {
-                Text(face).font(.system(size: 76))
+                WTGlyph(face, size: 76, color: .white)
             }
         }
         .frame(width: 164, height: 164)
@@ -347,8 +347,7 @@ private struct WTCelebrationPageView: View {
         let columns = Array(repeating: GridItem(.fixed(52), spacing: 10), count: min(5, page.grid.count))
         return LazyVGrid(columns: columns, spacing: 10) {
             ForEach(Array(page.grid.enumerated()), id: \.offset) { _, emoji in
-                Text(emoji)
-                    .font(.system(size: 28))
+                WTGlyph(emoji, size: 28, color: .white)
                     .frame(width: 52, height: 52)
                     .background(Color.white.opacity(0.16), in: Circle())
                     .overlay(Circle().strokeBorder(Color.white.opacity(0.45), lineWidth: 1.5))

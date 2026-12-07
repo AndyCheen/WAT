@@ -374,8 +374,7 @@ public struct WTPrizeDetail: View {
     }
 
     private var icon: some View {
-        Text(emoji)
-            .font(.system(size: 34))
+        WTGlyph(emoji, size: 34)
             .frame(width: 72, height: 72)
             .background(theme.prizeIconBg, in: Circle())
             .background {
@@ -458,8 +457,7 @@ struct WTPrizeIcon: View {
     var isNew = false
 
     var body: some View {
-        Text(emoji)
-            .font(.system(size: emojiSize))
+        WTGlyph(emoji, size: emojiSize)
             .frame(width: size, height: size)
             .background(theme.prizeIconBg, in: RoundedRectangle(cornerRadius: WTRadius.control, style: .continuous))
             .overlay(alignment: .topTrailing) {

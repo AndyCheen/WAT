@@ -52,6 +52,9 @@ public enum WTDesign: String, CaseIterable, Codable, Sendable {
         }
     }
 
+    /// Нові дизайни — нижня панель із чотирьох вкладок замість кнопок у шапці головного (WAT-72).
+    public var hasTabBar: Bool { self != .classic }
+
     /// Нові дизайни — один шрифт на текст і цифри (Manrope), у «Графітах» — ще моноширинні надрядки.
     var usesManrope: Bool { self != .classic }
 }
