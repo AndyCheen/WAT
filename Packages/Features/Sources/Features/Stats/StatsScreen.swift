@@ -12,11 +12,15 @@ public struct StatsScreen: View {
     /// `nil` — екран є вкладкою нижньої панелі (WAT-72), кнопки «назад» немає.
     private let onBack: (() -> Void)?
     private let onOpenReport: ([ReportPeriod]) -> Void
+    private let onOpenCalendar: () -> Void
 
-    public init(services: AppServices, onBack: (() -> Void)?, onOpenReport: @escaping ([ReportPeriod]) -> Void = { _ in }) {
+    /// - Parameter onOpenCalendar: «Календар» нових дизайнів — окремий екран замість картки (WAT-74).
+    public init(services: AppServices, onBack: (() -> Void)?, onOpenReport: @escaping ([ReportPeriod]) -> Void = { _ in },
+                onOpenCalendar: @escaping () -> Void = {}) {
         _model = State(initialValue: StatsViewModel(services: services))
         self.onBack = onBack
         self.onOpenReport = onOpenReport
+        self.onOpenCalendar = onOpenCalendar
     }
 
     public var body: some View {
@@ -24,16 +28,22 @@ public struct StatsScreen: View {
             theme.screen.ignoresSafeArea()
 
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: WTSpacing.cardGap) {
-                    header
-                    evennessCard
-                    volumeCard
-                    calendarCard
-                    if let detail = model.dayDetail { dayDetailCard(detail) }
-                    periodSwitch
-                    typicalDayCard
-                    heatmapCard
-                    if !model.reportLinks.isEmpty { reportsCard }
+                Group {
+                    if theme.design == .classic {
+                        VStack(alignment: .leading, spacing: WTSpacing.cardGap) {
+                            header
+                            evennessCard
+                            volumeCard
+                            calendarCard
+                            if let detail = model.dayDetail { dayDetailCard(detail) }
+                            periodSwitch
+                            typicalDayCard
+                            heatmapCard
+                            if !model.reportLinks.isEmpty { reportsCard }
+                        }
+                    } else {
+                        overview
+                    }
                 }
                 .wtScreenTopPadding()
                 .padding(.horizontal, WTSpacing.screenSide)
@@ -47,6 +57,108 @@ public struct StatsScreen: View {
         }
         .wtHidesTabBar(model.showTypicalInfo)
     }
+
+    // MARK: - Нові дизайни (WAT-74)
+
+    /// `#stats` макетів: рівномірність за сьогодні першою, далі одне велике число періоду й тонкі бари, звіти рядками,
+    /// «Коли ти пʼєш» і вхід у календар. «Типової доби» в макетах немає — вона лишається в поточному дизайні.
+    private var overview: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                if let onBack {
+                    WTOutlineIconButton(.arrowBack, action: onBack)
+                        .accessibilityLabel("Назад")
+                        .accessibilityIdentifier("stats.back")
+                }
+                WTTabTitle("Статистика")
+            }
+            TimelineView(.everyMinute) { _ in
+                WTEvennessCard(title: "Рівномірність", detail: "сьогодні", lines: model.evennessLines,
+                               threshold: GoalBlock.reachShare)
+            }
+            .padding(.top, WTSpacing.overviewGap)
+            .accessibilityIdentifier("stats.evenness")
+
+            WTAmountChips(
+                options: StatsOverviewPeriod.allCases.map { WTOption(id: "\($0.rawValue)", title: $0.title) },
+                selection: "\(model.overviewPeriod.rawValue)",
+                identifierPrefix: "stats.period",
+                alignment: .leading,
+                onSelect: { id in
+                    withAnimation(WTAnimation.fade) {
+                        model.overviewPeriod = Int(id).flatMap(StatsOverviewPeriod.init(rawValue:)) ?? .week
+                    }
+                }
+            )
+            .padding(.top, WTSpacing.overviewBlock)
+
+            volumeOverview(model.overview)
+                .padding(.top, WTSpacing.overviewBlock)
+
+            if !model.reportRows.isEmpty {
+                WTGroup {
+                    let rows = model.reportRows
+                    ForEach(Array(rows.enumerated()), id: \.element.link.id) { index, item in
+                        WTListRow(item.row.title, subtitle: item.row.subtitle, leading: .thumb(item.row.icon),
+                                  showsDivider: index < rows.count - 1) { onOpenReport([item.link.period]) }
+                            .accessibilityIdentifier("stats.report.\(item.link.period.kind.rawValue)")
+                    }
+                }
+                .padding(.top, WTSpacing.overviewBlock)
+            }
+
+            heatOverview
+                .padding(.top, WTSpacing.overviewGap)
+
+            WTGroup {
+                WTListRow("Календар", subtitle: model.calendarSubtitle, leading: .circle(.calendar),
+                          showsDivider: false, action: onOpenCalendar)
+                    .accessibilityIdentifier("stats.calendar")
+            }
+            .padding(.top, WTSpacing.overviewGap)
+        }
+    }
+
+    private func volumeOverview(_ overview: StatsOverview) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: WTSpacing.todayGap) {
+                Text(overview.amount)
+                    .font(WTFont.number(48, .bold))
+                    .foregroundStyle(theme.textPrimary)
+                    .contentTransition(.numericText())
+                Text(overview.unit)
+                    .font(WTFont.text(16, .semibold))
+                    .foregroundStyle(theme.textMuted)
+            }
+            Text(overview.caption)
+                .font(WTFont.text(15, .regular))
+                .foregroundStyle(theme.textMuted)
+                .padding(.top, 6)
+            WTThinBarChart(bars: overview.bars, maxValue: overview.maxValue, goalValue: overview.goalValue,
+                           accessibilityLabel: overview.accessibilityLabel)
+                .padding(.top, WTSpacing.overviewGap)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("stats.volume")
+    }
+
+    private var heatOverview: some View {
+        let heat = model.heat
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Коли ти пʼєш").font(WTFont.text(16, .semibold)).foregroundStyle(theme.textPrimary)
+                Spacer(minLength: WTSpacing.todayGap)
+                Text("30 днів").font(WTFont.text(12, .regular)).foregroundStyle(theme.textMuted)
+            }
+            WTHeatGrid(columns: heat.columns, rows: heat.rows)
+                .padding(.top, WTSpacing.overviewGap)
+        }
+        .wtCardSurface()
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("stats.heatmap")
+    }
+
+    // MARK: - Поточний дизайн
 
     private var header: some View {
         HStack {
@@ -145,9 +257,9 @@ public struct StatsScreen: View {
                     .foregroundStyle(theme.textPrimary)
                     .padding(.bottom, 12)
                 WTSegmentedTabs(
-                    titles: VolumeChartMode.allCases.map(\.title),
-                    selection: model.chartMode.rawValue,
-                    onSelect: { model.chartMode = VolumeChartMode(rawValue: $0) ?? .days7 }
+                    titles: VolumeChartMode.classic.map(\.title),
+                    selection: VolumeChartMode.classic.firstIndex(of: model.chartMode) ?? 0,
+                    onSelect: { model.chartMode = VolumeChartMode.classic.indices.contains($0) ? VolumeChartMode.classic[$0] : .days7 }
                 )
                 .padding(.bottom, 16)
 

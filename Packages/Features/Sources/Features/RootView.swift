@@ -10,6 +10,8 @@ public enum AppRoute: Hashable {
     case achievements
     case prizes
     case stats
+    /// «Календар» нових дизайнів (WAT-74): місяць кільцями й картка дня — замість шторки серії.
+    case calendar
     /// Екран «Налаштування» (WAT-15).
     case settings
     /// «Кнопки порцій» з «Налаштувань» (WAT-45).
@@ -163,6 +165,7 @@ public struct RootView: View {
             onOpenProgress: { open(.progress) },
             onOpenLevelRoad: { path.append(.levelRoad) },
             onOpenStats: { open(.stats) },
+            onOpenCalendar: { path.append(.calendar) },
             onOpenPrize: { path.append(.prizeCard($0)) },
             onOpenLearn: { story in
                 if let story { path.append(.learnStory(story)) } else { open(.learn) }
@@ -180,7 +183,8 @@ public struct RootView: View {
             switch tab {
             case .today: home
             case .stats:
-                StatsScreen(services: services, onBack: nil, onOpenReport: { path.append(.report($0)) })
+                StatsScreen(services: services, onBack: nil, onOpenReport: { path.append(.report($0)) },
+                            onOpenCalendar: { path.append(.calendar) })
             case .progress:
                 ProgressScreen(
                     services: services,
@@ -188,7 +192,8 @@ public struct RootView: View {
                     onBack: nil,
                     onOpenAllAchievements: { path.append(.achievements) },
                     onOpenAllPrizes: { path.append(.prizes) },
-                    onOpenLearn: { path.append(.learnStory($0)) }
+                    onOpenLearn: { path.append(.learnStory($0)) },
+                    onOpenCalendar: { path.append(.calendar) }
                 )
             case .learn:
                 LearnScreen(services: services, onBack: nil, onOpen: { path.append(.learnStory($0)) })
@@ -285,7 +290,7 @@ public struct RootView: View {
         case .levelRoad?: return .levelRoad
         case .achievements?: return .achievements
         case .prizes?, .prizeCard?: return .prizes
-        case .stats?: return .stats
+        case .stats?, .calendar?: return .stats
         case .settings?: return .settings
         case .portionButtons?: return .portionButtons
         case .notifications?: return .notifications
@@ -305,14 +310,19 @@ public struct RootView: View {
                 onBack: { path.removeLast() },
                 onOpenAllAchievements: { path.append(.achievements) },
                 onOpenAllPrizes: { path.append(.prizes) },
-                onOpenLearn: { path.append(.learnStory($0)) }
+                onOpenLearn: { path.append(.learnStory($0)) },
+                onOpenCalendar: { path.append(.calendar) }
             )
         case .achievements:
             AchievementsScreen(services: services, onBack: { path.removeLast() })
         case .prizes:
             PrizesScreen(services: services, onBack: { path.removeLast() }, onOpenLearn: { path.append(.learnStory($0)) })
         case .stats:
-            StatsScreen(services: services, onBack: { path.removeLast() }, onOpenReport: { path.append(.report($0)) })
+            StatsScreen(services: services, onBack: { path.removeLast() }, onOpenReport: { path.append(.report($0)) },
+                        onOpenCalendar: { path.append(.calendar) })
+        case .calendar:
+            CalendarScreen(services: services, onBack: { path.removeLast() },
+                           onOpenLearn: { path.append(.learnStory("app.streak")) })
         case .prizeCard(let key):
             PrizesScreen(services: services, onBack: { path.removeLast() }, focusKey: key,
                          onOpenLearn: { path.append(.learnStory($0)) })

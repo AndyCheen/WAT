@@ -19,7 +19,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 make project        # xcodegen generate
 make build          # збірка в симулятор (пінить -derivedDataPath DerivedData)
-make test-packages  # 995 unit-тестів 10 пакетів (+19 аудиту на вимогу), без симулятора — швидкий цикл
+make test-packages  # 1011 unit-тестів 10 пакетів (+19 аудиту на вимогу), без симулятора — швидкий цикл
 make test-ui        # 74 e2e-сценарії (XCUITest) у симуляторі
 make test           # обидва набори
 make install        # build + встановити й запустити в booted-симуляторі
@@ -397,8 +397,16 @@ Features → Widgets → DesignSystem → Core
   (`HydrationService.selectedPortionIndex()`, типово середня). Виконані завдання лишаються в списку з галочкою
   (`questBlock(showCompleted: true)`), рівня в шапці немає — крапка нових досягнень на вкладці «Прогрес». Картка
   несподіваного й тост у нових дизайнах — інверсні (`theme.inverseColor`), тост — угорі.
-- Далі за макетами — «Статистика» й «Прогрес» (WAT-74), «Знання», налаштування, онбординг і віджети (WAT-75), текстури
-  «Графіту» (WAT-76).
+- **«Статистика», «Прогрес», «Календар»** (WAT-74): так само дві розкладки в `StatsScreen` і `ProgressScreen`; що й якими
+  словами — `StatsOverviewPresenter`, `CalendarPresenter`, `ProgressOverviewPresenter`, малюють `WT*` з
+  `Components/Overview.swift`. «Місяць» — `VolumeChartMode.days30` (поточний дизайн лишає свої три —
+  `VolumeChartMode.classic`); середнє — лише завершені дні з порціями. «Рівномірність» — ті самі блоки, що дуги циферблата,
+  «ще N» — до 90 % цілі. «Типової доби» в макетах немає — вона лише в поточному дизайні. «Календар» — екран
+  (`AppRoute.calendar`, `--start-screen calendar`) замість шторки серії: з пігулки «Сьогодні», рядків «Календар» і серії;
+  заморожені дні — `GamificationService.frozenDays()`, жива серія — `AppServices.liveStreakDays`. Значки досягнень на
+  «Прогресі» — три останні відкриті й найближче з прогресом, не вітрина 3f (та ставить попереду ті, що в процесі).
+- Далі за макетами — «Знання», налаштування, онбординг і віджети (WAT-75), текстури «Графіту» (WAT-76); екрани стека
+  («Шлях рівнів», досягнення, призи, звіт) поки в старій будові.
 
 ### Режим розробника (WAT-68)
 
@@ -533,7 +541,7 @@ ViewModel-и — `@MainActor @Observable`, кешують знімки в збе
   після дії), тож на кроках без вікна давай йому малий `timeout`.
 - Прапорці запуску (`App/Sources/WaterTrackerApp.swift`, `LaunchConfiguration`):
   `--uitest-empty` (чиста in-memory БД), `--uitest-demo` (демо-історія),
-  `--seed-demo`, `--start-screen progress|level-road|achievements|prizes|stats|settings|portion-buttons|notifications|notification-plan|report|schedule-suggestion|widgets|learn|onboarding|developer`
+  `--seed-demo`, `--start-screen progress|level-road|achievements|prizes|stats|calendar|settings|portion-buttons|notifications|notification-plan|report|schedule-suggestion|widgets|learn|onboarding|developer`
   (`developer:day|achievements|quests` — сторінка режиму розробника;
   `learn:app.xp` — одразу історія, `learn:body.why:4` — з п'ятого слайда, вікторина;
   `onboarding` — перший запуск, `onboarding:revisit` — повторний прохід; `--onboarding-design scene|steps`, під

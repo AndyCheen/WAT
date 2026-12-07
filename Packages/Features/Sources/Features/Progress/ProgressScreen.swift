@@ -12,6 +12,7 @@ public struct ProgressScreen: View {
     private let onOpenAllAchievements: () -> Void
     private let onOpenAllPrizes: () -> Void
     private let onOpenLearn: (String) -> Void
+    private let onOpenCalendar: () -> Void
 
     /// - Parameter opensLevelRoad: одразу з вікном «Шлях рівнів» — тост рівня з вибором чи 🎁 і
     ///   `--start-screen level-road`.
@@ -21,13 +22,15 @@ public struct ProgressScreen: View {
         onBack: (() -> Void)?,
         onOpenAllAchievements: @escaping () -> Void,
         onOpenAllPrizes: @escaping () -> Void,
-        onOpenLearn: @escaping (String) -> Void = { _ in }
+        onOpenLearn: @escaping (String) -> Void = { _ in },
+        onOpenCalendar: @escaping () -> Void = {}
     ) {
         _model = State(initialValue: ProgressViewModel(services: services, opensLevelRoad: opensLevelRoad))
         self.onBack = onBack
         self.onOpenAllAchievements = onOpenAllAchievements
         self.onOpenAllPrizes = onOpenAllPrizes
         self.onOpenLearn = onOpenLearn
+        self.onOpenCalendar = onOpenCalendar
     }
 
     public var body: some View {
@@ -35,23 +38,29 @@ public struct ProgressScreen: View {
             theme.screen.ignoresSafeArea()
 
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 0) {
-                    if let onBack {
-                        HStack {
-                            WTCircleButton(size: 38, action: onBack) {
-                                WTIcons.chevronLeft(color: theme.accent)
+                Group {
+                    if theme.design == .classic {
+                        VStack(alignment: .leading, spacing: 0) {
+                            if let onBack {
+                                HStack {
+                                    WTCircleButton(size: 38, action: onBack) {
+                                        WTIcons.chevronLeft(color: theme.accent)
+                                    }
+                                    .accessibilityIdentifier("progress.back")
+                                    Spacer()
+                                }
+                                .padding(.bottom, 20)
                             }
-                            .accessibilityIdentifier("progress.back")
-                            Spacer()
-                        }
-                        .padding(.bottom, 20)
-                    }
 
-                    // Завдань на 3f немає (WAT-35, SPEC-QUESTS §1): вони — лише на головному. 3f — довга гра.
-                    levelBlock
-                    nextRewardBlock
-                    prizesBlock
-                    achievementsBlock
+                            // Завдань на 3f немає (WAT-35, SPEC-QUESTS §1): вони — лише на головному. 3f — довга гра.
+                            levelBlock
+                            nextRewardBlock
+                            prizesBlock
+                            achievementsBlock
+                        }
+                    } else {
+                        overview
+                    }
                 }
                 .wtScreenTopPadding()
                 .padding(.horizontal, WTSpacing.screenSide)
@@ -80,6 +89,128 @@ public struct ProgressScreen: View {
         .wtFeedback(trigger: model.selectedAchievement?.key) { $0 == nil ? nil : .tap }
         .wtFeedback(trigger: model.prizes.selected?.id) { $0 == nil ? nil : .tap }
         .wtFeedback(trigger: model.prizes.feedback) { $0?.feedback }
+    }
+
+    // MARK: - Нові дизайни (WAT-74)
+
+    /// `#progress` макетів: рівень — інверсна картка нагорі, буст на ній; серія й шлях рівнів — рядками, призи —
+    /// плитками, досягнення — рядом значків. Кожне веде на свій екран.
+    private var overview: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                if let onBack {
+                    WTOutlineIconButton(.arrowBack, action: onBack)
+                        .accessibilityLabel("Назад")
+                        .accessibilityIdentifier("progress.back")
+                }
+                WTTabTitle("Прогрес")
+            }
+
+            Button { model.openLevelRoad() } label: {
+                WTLevelCard(
+                    level: model.level.level, fraction: model.level.fraction,
+                    xpCaption: ProgressOverviewPresenter.xpCaption(model.level),
+                    nextCaption: ProgressOverviewPresenter.nextCaption(model.level),
+                    boost: model.boostTag, isWaiting: model.pendingReward != nil
+                )
+            }
+            .buttonStyle(WTPressStyle(scale: 0.98))
+            .padding(.top, WTSpacing.overviewGap)
+            .accessibilityLabel("Рівень \(model.level.level), \(ProgressOverviewPresenter.xpCaption(model.level))")
+            .accessibilityValue(levelAccessibilityValue)
+            .accessibilityHint("Шлях рівнів")
+            .accessibilityIdentifier("progress.level")
+
+            WTGroup {
+                WTListRow(ProgressOverviewPresenter.streakTitle(model.streakDays),
+                          subtitle: ProgressOverviewPresenter.streakSubtitle(longest: model.longestStreak),
+                          leading: .circle(.drop), action: onOpenCalendar)
+                    .accessibilityIdentifier("progress.streak")
+                WTListRow("Шлях рівнів", subtitle: ProgressOverviewPresenter.roadSubtitle(model.road),
+                          leading: .circle(.flag), tag: ProgressOverviewPresenter.roadTag(model.road),
+                          showsDivider: false) { model.openLevelRoad() }
+                    .accessibilityIdentifier("progress.nextReward")
+            }
+            .padding(.top, WTSpacing.overviewGap)
+
+            prizeTiles
+                .padding(.top, WTSpacing.todayBlock)
+
+            badgeRow
+                .padding(.top, WTSpacing.todayBlock)
+        }
+    }
+
+    private var prizeTiles: some View {
+        let stacks = model.prizes.inventory.ready
+        return VStack(alignment: .leading, spacing: WTSpacing.todaySectionGap) {
+            sectionHeader("Призи", action: "Усі", identifier: "progress.allPrizes", onTap: onOpenAllPrizes)
+            if stacks.isEmpty {
+                Text("Поки порожньо — перший приз дасть шлях рівнів")
+                    .font(WTFont.text(15, .regular))
+                    .foregroundStyle(theme.textMuted)
+                    .accessibilityIdentifier("progress.prizes.empty")
+            } else {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: WTSpacing.todaySectionGap), count: 2),
+                          spacing: WTSpacing.todaySectionGap) {
+                    ForEach(stacks) { stack in
+                        WTPrizeTile(emoji: stack.oldest.emoji, title: stack.oldest.title, count: stack.count,
+                                    isNew: stack.isNew) { model.prizes.select(.stack(stack)) }
+                            .accessibilityIdentifier("progress.prizes.row.\(stack.key)")
+                    }
+                }
+            }
+        }
+    }
+
+    private var badgeRow: some View {
+        VStack(alignment: .leading, spacing: WTSpacing.overviewGap) {
+            sectionHeader("Досягнення", action: model.achievementCount, identifier: "progress.allAchievements",
+                          onTap: onOpenAllAchievements)
+            let badges = model.badges
+            if badges.isEmpty {
+                Text("Перший запис води відкриє першу нагороду")
+                    .font(WTFont.text(15, .regular))
+                    .foregroundStyle(theme.textMuted)
+                    .accessibilityIdentifier("progress.achievements.hint")
+            } else {
+                HStack(spacing: 0) {
+                    ForEach(Array(badges.enumerated()), id: \.element.id) { index, item in
+                        if index > 0 { Spacer(minLength: 0) }
+                        Button { model.selectAchievement(item) } label: {
+                            WTBadgeCircle(emoji: item.emoji, isUnlocked: item.isUnlocked, fraction: item.fraction,
+                                          isNew: item.isNew)
+                        }
+                        .buttonStyle(WTPressStyle())
+                        .accessibilityLabel(item.title)
+                        .accessibilityValue(item.progressAccessibilityValue)
+                        .accessibilityIdentifier("progress.achievements.badge.\(item.key)")
+                    }
+                    if badges.count < 4 { Spacer(minLength: 0) }
+                }
+            }
+        }
+    }
+
+    /// Заголовок секції з дією праворуч: «Призи · Усі», «Досягнення · 23 з 102».
+    private func sectionHeader(_ title: String, action: String, identifier: String,
+                               onTap: @escaping () -> Void) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+                .font(WTFont.text(20, .semibold))
+                .foregroundStyle(theme.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: WTSpacing.todayGap)
+            Button(action: onTap) {
+                Text(action)
+                    .font(WTFont.text(12, .regular))
+                    .foregroundStyle(theme.textMuted)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(WTPressStyle())
+            .accessibilityIdentifier(identifier)
+        }
     }
 
     // MARK: - Рівень

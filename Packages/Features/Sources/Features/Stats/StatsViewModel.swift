@@ -13,6 +13,8 @@ public final class StatsViewModel {
     private let services: AppServices
 
     public var chartMode: VolumeChartMode = .days7
+    /// Огляд нових дизайнів (WAT-74): «Тиждень · Місяць · Рік».
+    var overviewPeriod: StatsOverviewPeriod = .week
     public var period: StatsPeriod = .week7
     public var monthOffset = 0
     public var selectedDay: DayKey?
@@ -57,6 +59,31 @@ public final class StatsViewModel {
     public var typicalDay: TypicalDayReport { insights.typicalDay(period: period) }
     public var heatmap: HeatmapReport { insights.heatmap(period: period) }
 
+    // MARK: - Нові дизайни (WAT-74)
+
+    var overview: StatsOverview {
+        StatsOverviewPresenter.overview(insights.volumeChart(mode: overviewPeriod.chartMode), period: overviewPeriod,
+                                        unit: volumeUnit)
+    }
+
+    /// Рівномірність за сьогодні: хвилина — від `Clock`, екран будить `TimelineView`.
+    var evennessLines: [WTEvennessLine] {
+        StatsOverviewPresenter.evenness(evenness, minute: services.calendar.minuteOfDay(services.calendar.now),
+                                        unit: volumeUnit, format: timeFormat)
+    }
+
+    /// «Коли ти пʼєш» — за 30 днів: за тиждень сітка 7 × 9 майже порожня.
+    var heat: (columns: [String], rows: [WTHeatRow]) { StatsOverviewPresenter.heat(insights.heatmap(period: .month30)) }
+
+    var reportRows: [(link: ReportLink, row: StatsOverviewPresenter.ReportRow)] {
+        reportLinks.map { ($0, StatsOverviewPresenter.reportRow($0, calendar: services.calendar, unit: volumeUnit)) }
+    }
+
+    var calendarSubtitle: String {
+        let streak = services.liveStreakDays
+        return streak > 0 ? "Серія \(Plural.days(streak))" : "Кожен день — кільце норми"
+    }
+
     public var month: MonthKey {
         services.calendar.monthKey(offsetMonths: monthOffset, from: services.calendar.currentMonth)
     }
@@ -73,6 +100,9 @@ public final class StatsViewModel {
     public struct ReportLink: Identifiable, Equatable {
         public let title: String
         public let period: ReportPeriod
+        /// Випите й дні з порціями за період — підпис рядка звіту в нових дизайнах (WAT-74).
+        public var totalMl = 0
+        public var activeDays = 0
         public var id: String { period.encoded }
     }
 
@@ -85,10 +115,15 @@ public final class StatsViewModel {
             ReportLink(title: "Минулий тиждень", period: calendar.period(.week, containing: calendar.dayKey(offsetDays: -7, from: today))),
             ReportLink(title: "Минулий місяць", period: .month(calendar.monthKey(offsetMonths: -1, from: calendar.currentMonth)))
         ]
-        return candidates.filter { link in
+        return candidates.compactMap { link in
             let days = calendar.days(in: link.period)
-            guard let first = days.first, let last = days.last else { return false }
-            return services.dayLogs.dayLogs(from: first, to: last).contains { $0.totalMl > 0 }
+            guard let first = days.first, let last = days.last else { return nil }
+            let active = services.dayLogs.dayLogs(from: first, to: last).filter { $0.totalMl > 0 }
+            guard !active.isEmpty else { return nil }
+            var link = link
+            link.totalMl = active.reduce(0) { $0 + $1.totalMl }
+            link.activeDays = active.count
+            return link
         }
     }
 

@@ -14,6 +14,8 @@ public struct HomeScreen: View {
     private let onOpenProgress: () -> Void
     private let onOpenLevelRoad: () -> Void
     private let onOpenStats: () -> Void
+    /// Календар нових дизайнів — екран, а не шторка серії (WAT-74); `nil` — шторка.
+    private let onOpenCalendar: (() -> Void)?
     private let onOpenPrize: (String) -> Void
     /// `nil` — бібліотека «Знань», інакше одразу історія (контекстний вхід з календаря серії).
     private let onOpenLearn: (String?) -> Void
@@ -28,6 +30,7 @@ public struct HomeScreen: View {
         onOpenProgress: @escaping () -> Void,
         onOpenLevelRoad: @escaping () -> Void = {},
         onOpenStats: @escaping () -> Void,
+        onOpenCalendar: (() -> Void)? = nil,
         onOpenPrize: @escaping (String) -> Void = { _ in },
         onOpenLearn: @escaping (String?) -> Void = { _ in },
         isOnTop: @escaping () -> Bool = { true },
@@ -38,6 +41,7 @@ public struct HomeScreen: View {
         self.onOpenSettings = onOpenSettings
         self.onOpenProgress = onOpenProgress
         self.onOpenLevelRoad = onOpenLevelRoad
+        self.onOpenCalendar = onOpenCalendar
         self.onOpenStats = onOpenStats
         self.onOpenPrize = onOpenPrize
         self.onOpenLearn = onOpenLearn
@@ -403,8 +407,10 @@ public struct HomeScreen: View {
                 .foregroundStyle(theme.textMuted)
                 .accessibilityIdentifier("home.date")
             Spacer(minLength: 8)
-            // Серія — пігулка; тап — календар серії, як крапки чи крапля в поточному дизайні.
-            Button { model.present(.calendar) } label: {
+            // Серія — пігулка; тап — календар, як крапки чи крапля в поточному дизайні.
+            Button {
+                if let onOpenCalendar { onOpenCalendar() } else { model.present(.calendar) }
+            } label: {
                 WTStreakDrop(count: model.streakDays, numberColor: theme.textPrimary)
                     .frame(height: 44)
                     .contentShape(Rectangle())
