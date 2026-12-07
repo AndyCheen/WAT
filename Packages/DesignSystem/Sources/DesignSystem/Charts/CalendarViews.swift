@@ -87,7 +87,7 @@ public struct WTCalendarHeatmap: View {
                     if cell.goalMet {
                         ZStack {
                             Circle().fill(WTColor.success)
-                            WTIcons.check(color: .white, size: 6)
+                            WTIcons.check(color: WTColor.onInk, size: 6)
                         }
                         .frame(width: 12, height: 12)
                         .overlay(Circle().stroke(theme.card, lineWidth: 1.5))
@@ -108,7 +108,7 @@ public struct WTCalendarHeatmap: View {
 
     private func textColor(_ cell: WTCalendarCell) -> Color {
         if cell.isFuture { return WTColor.futureText }
-        return cell.intensity > 0.45 ? .white : WTColor.textTertiary
+        return cell.intensity > 0.45 ? WTColor.onWater : WTColor.textTertiary
     }
 
     public static let weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"]

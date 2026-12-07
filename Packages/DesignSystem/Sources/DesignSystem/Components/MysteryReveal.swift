@@ -96,8 +96,7 @@ public struct WTMysteryReveal: View {
             }
             .opacity(phase == .shaking || reduceMotion ? 0 : 1)
             if !reduceMotion { confetti }
-            Text("🎁")
-                .font(.system(size: 150))
+            WTGlyph("🎁", size: 150)
                 .rotationEffect(.degrees(shakeAngle))
                 .scaleEffect(phase == .shaking ? shakeScale : 1.7)
                 .opacity(phase == .shaking ? 1 : 0)
@@ -109,13 +108,16 @@ public struct WTMysteryReveal: View {
     }
 
     private var result: some View {
-        Text(outcome.emojis.joined())
-            .font(.system(size: outcome.emojis.count > 1 ? 76 : 96))
+        HStack(spacing: 0) {
+            ForEach(Array(outcome.emojis.enumerated()), id: \.offset) { _, emoji in
+                WTGlyph(emoji, size: outcome.emojis.count > 1 ? 76 : 96)
+            }
+        }
             .overlay(alignment: .bottomTrailing) {
                 if outcome.count > 1 {
                     Text("×\(outcome.count)")
                         .font(WTFont.text(17, .heavy))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(theme.onAccent)
                         .padding(.horizontal, 10)
                         .frame(height: 32)
                         .background(theme.accent, in: Capsule())
@@ -248,8 +250,7 @@ public struct WTXPGuide: View {
                     .padding(.bottom, 12)
                 ForEach(rows) { row in
                     HStack(spacing: 10) {
-                        Text(row.emoji)
-                            .font(.system(size: 18))
+                        WTGlyph(row.emoji, size: 18)
                             .frame(width: 26)
                             .accessibilityHidden(true)
                         Text(row.title)

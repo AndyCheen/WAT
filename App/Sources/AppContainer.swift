@@ -85,12 +85,15 @@ enum AppContainer {
     /// Годинник: фіксований для e2e (`--uitest-now`), у DEBUG — зі зсувом режиму розробника (WAT-68), інакше системний.
     /// e2e зсуву з ручної перевірки не бачать: його сховище в них своє й щоразу порожнє.
     private static func makeClock() -> Clock {
-        if let now = launch.fixedNow { return FixedClock(now: now) }
         #if DEBUG
+        // Підміна — до `--uitest-now`: інакше сценарій із фіксованим годинником бачив би дизайн із ручної перевірки.
         if launch.isUITest, let volatile = UserDefaults(suiteName: "wt.uitest.developer") {
             volatile.removePersistentDomain(forName: "wt.uitest.developer")
             DeveloperSettings.defaults = volatile
         }
+        #endif
+        if let now = launch.fixedNow { return FixedClock(now: now) }
+        #if DEBUG
         return OffsetClock(offset: DeveloperSettings.clockOffset)
         #else
         return SystemClock()

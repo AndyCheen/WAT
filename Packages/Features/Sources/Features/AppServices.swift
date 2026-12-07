@@ -8,6 +8,7 @@ import Gamification
 import Insights
 import Notifications
 import Widgets
+import DesignSystem
 
 /// Композиційний корінь: збирає репозиторії та сервіси й тримає їх разом.
 /// Застосунок-таргет лишається тонким — уся збірка тут.
@@ -46,6 +47,10 @@ public final class AppServices {
     @ObservationIgnored var celebrationPauses: Set<CelebrationPause> = []
     /// Показ, що чекає кінця паузи, — з контекстом і рівнем дії, яка його попросила.
     @ObservationIgnored var deferredCelebration: (context: Celebration.Context, level: Int?)?
+
+    /// Дизайн застосунку (WAT-70) — вибір режиму розробника. `RootView` перебудовує на зміну все дерево, знімок
+    /// віджетів несе його в розширення. Міняє лише `setDesign(_:)`.
+    public internal(set) var design: WTDesign = DeveloperSettings.design
 
     /// Застосунок на екрані. Порція з дії сповіщення, поки його немає, — «поза застосунком»:
     /// розблокування від неї ніхто не побачить, тож потрібне відлуння (SPEC-NOTIFICATIONS §12.1).
@@ -147,6 +152,8 @@ public final class AppServices {
     /// Перший запуск: профіль, норма, пресети, підписка гейміфікації й сповіщень.
     /// Системного запиту дозволу тут немає — запит без контексту найчастіше відхиляють (§16.5).
     public func bootstrap() {
+        // До першої в'юшки: статичні кольори й шрифти (`WTColor`, `WTFont`) читають дизайн звідси.
+        WTDesign.active = design
         _ = profiles.profile()
         if profiles.goalRevisions().isEmpty {
             profiles.setGoal(2000, source: .onboarding, effectiveFrom: calendar.today, at: calendar.now)

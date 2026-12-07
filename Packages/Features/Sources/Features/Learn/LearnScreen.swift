@@ -6,10 +6,11 @@ import DesignSystem
 public struct LearnScreen: View {
     @Environment(\.wtTheme) private var theme
     @State private var model: LearnLibraryModel
-    private let onBack: () -> Void
+    /// `nil` — екран є вкладкою нижньої панелі (WAT-72), кнопки «назад» немає.
+    private let onBack: (() -> Void)?
     private let onOpen: (String) -> Void
 
-    public init(services: AppServices, onBack: @escaping () -> Void, onOpen: @escaping (String) -> Void) {
+    public init(services: AppServices, onBack: (() -> Void)?, onOpen: @escaping (String) -> Void) {
         _model = State(initialValue: LearnLibraryModel(services: services))
         self.onBack = onBack
         self.onOpen = onOpen

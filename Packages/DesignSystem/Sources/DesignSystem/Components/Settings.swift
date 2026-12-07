@@ -140,7 +140,7 @@ public struct WTWeekdayPicker: View {
                 Button { onToggle(index) } label: {
                     Text(title)
                         .font(WTFont.text(13, .heavy))
-                        .foregroundStyle(selected ? .white : theme.textPrimary)
+                        .foregroundStyle(selected ? theme.onAccent : theme.textPrimary)
                         .frame(width: 36, height: 36)
                         .background(selected ? theme.accent : theme.chip, in: Circle())
                         .frame(minWidth: 40, minHeight: 44)

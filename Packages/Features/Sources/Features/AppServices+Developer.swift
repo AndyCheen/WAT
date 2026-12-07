@@ -4,6 +4,7 @@ import Persistence
 import Hydration
 import Gamification
 import Notifications
+import DesignSystem
 
 /// День у режимі розробника: показники запису дня й порції.
 public struct DeveloperDay: Equatable {
@@ -18,6 +19,18 @@ public struct DeveloperDay: Equatable {
 /// `HydrationService`, приз через `GamificationService`, — і закінчується так само: `touch()` (сповіщення й віджети),
 /// `epoch` (екрани перечитують себе) і вікно відкриття, якщо щось відкрилось.
 extension AppServices {
+    // MARK: - Дизайн (WAT-70)
+
+    /// Дизайн застосунку: одразу, без перезапуску — `RootView` перебудовує дерево, а `touch()` перескладає знімок
+    /// віджетів (перепланування закінчується публікацією знімка), тож і вони перемальовуються.
+    public func setDesign(_ newDesign: WTDesign) {
+        guard newDesign != design else { return }
+        DeveloperSettings.design = newDesign
+        WTDesign.active = newDesign
+        design = newDesign
+        touch()
+    }
+
     // MARK: - Дні
 
     public func developerDay(_ day: DayKey) -> DeveloperDay {

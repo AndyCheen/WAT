@@ -42,6 +42,17 @@ public struct WTTheme: Equatable, Sendable {
     public let deleteBg: Color
     public let ringStart: Color
     public let ringEnd: Color
+    /// Дизайн, чия це палітра (WAT-70). Поля нижче — те, чого поточному дизайну не бракувало: у ньому текст на
+    /// акценті завжди білий, а «інверсної» картки й темного тла під білим текстом не було.
+    public var design: WTDesign = .classic
+    /// Текст і значки на заливці `accent` — на світлому акценті темної теми «Графіту» білий не читався б.
+    public var onAccent: Color = .white
+    /// Інверсна картка: темна на світлому екрані й навпаки.
+    public var inverse: Color? = nil
+    public var onInverse: Color? = nil
+    /// Тло під білим текстом на весь екран — вікно відкриття, обкладинки історій; `nil` — поточний дизайн із його
+    /// градієнтами (`waterDeep`).
+    public var deep: Color? = nil
 
     public static let light = WTTheme(
         isDark: false,
@@ -120,45 +131,61 @@ public extension WTTheme {
 
 /// Кольори, які не залежать від теми (DESIGN-TOKENS.md §2.2).
 public enum WTColor {
-    public static let orange = Color(hex: "#ff8a3d")
-    public static let success = Color(hex: "#3fb56f")
-    public static let successText = Color(hex: "#3ea86b")
+    // Статичні, але йдуть за дизайном (WAT-70): у нових дизайнах помаранчевого й зеленого немає — серія, буст і
+    // «виконано» стають чорнилом, а сірі — сірими дизайну. `WTDesign.adaptive` сам вибирає світлий чи темний тон.
+    public static var orange: Color { ink ?? Color(hex: "#ff8a3d") }
+    public static var success: Color { ink ?? Color(hex: "#3fb56f") }
+    public static var successText: Color { ink ?? Color(hex: "#3ea86b") }
     public static let danger = Color(hex: "#e5484d")
-    public static let warnBg = Color(hex: "#fdf1da")
-    public static let warnText = Color(hex: "#a97a1f")
-    public static let prizeIconBg = Color(hex: "#ffe9c8")
-    public static let goldIconBg = Color(hex: "#fff2e2")
-    public static let textSecondary = Color(hex: "#3d4d66")
-    public static let textTertiary = Color(hex: "#5c7291")
-    public static let textQuaternary = Color(hex: "#b7c3d4")
-    public static let neutralTrack = Color(hex: "#eef2f7")
-    public static let neutralEmpty = Color(hex: "#e4e8ee")
-    public static let neutralFuture = Color(hex: "#f2f4f7")
-    public static let neutralLocked = Color(hex: "#e6e8eb")
-    public static let neutralDisabled = Color(hex: "#d7dee8")
-    public static let futureText = Color(hex: "#c3cddb")
+    public static var warnBg: Color { designed(\.accentSoft) ?? Color(hex: "#fdf1da") }
+    public static var warnText: Color { ink ?? Color(hex: "#a97a1f") }
+    public static var prizeIconBg: Color { designed(\.accentSoft) ?? Color(hex: "#ffe9c8") }
+    public static var goldIconBg: Color { designed(\.accentSoft) ?? Color(hex: "#fff2e2") }
+    public static var textSecondary: Color { designed(\.textSecondary) ?? Color(hex: "#3d4d66") }
+    public static var textTertiary: Color { designed(\.textSecondary) ?? Color(hex: "#5c7291") }
+    public static var textQuaternary: Color { designed(\.borderStrong) ?? Color(hex: "#b7c3d4") }
+    public static var neutralTrack: Color { designed(\.border) ?? Color(hex: "#eef2f7") }
+    public static var neutralEmpty: Color { designed(\.border) ?? Color(hex: "#e4e8ee") }
+    public static var neutralFuture: Color { designed(\.bg) ?? Color(hex: "#f2f4f7") }
+    public static var neutralLocked: Color { designed(\.border) ?? Color(hex: "#e6e8eb") }
+    public static var neutralDisabled: Color { designed(\.border) ?? Color(hex: "#d7dee8") }
+    public static var futureText: Color { designed(\.borderStrong) ?? Color(hex: "#c3cddb") }
     public static let scrim = Color(hex: "#081020").opacity(0.35)
     public static let modalScrim = Color(hex: "#0f2038").opacity(0.45)
+    /// Текст і галочки на заливці `orange` / `success`: у поточному — білий, у нових дизайнах заливка стала
+    /// чорнилом, і на світлому чорнилі темної теми білий не читався б.
+    public static var onInk: Color { designed(\.textOnInverse) ?? .white }
     /// Нічне небо віджетів (рішення від 13.10.2026, SPEC-WIDGETS §7) — однакове у світлій і темній темі:
     /// це ніч, а не тема.
     public static let nightSkyTop = Color(hex: "#24489e")
     public static let nightSkyBottom = Color(hex: "#0f1f45")
     public static let moon = Color(hex: "#e3f6ff")
 
+    /// Колір води для календаря й теплокарти — без теми, тож теж через дизайн.
+    static var water: Color { designed(\.accent) ?? Color(hex: "#5aa9f0") }
+    /// Текст на насиченій воді календаря: у «Графіті» темної теми вода світла.
+    static var onWater: Color { designed(\.textOnAccent) ?? .white }
+
+    private static var ink: Color? { designed(\.text) }
+
+    private static func designed(_ tone: KeyPath<WTDesignTones, Color>) -> Color? {
+        WTDesign.active.adaptive { $0[keyPath: tone] }
+    }
+
     /// Заливка комірки календаря за відсотком норми (макет 4a).
     public static func calendarFill(pct: Int) -> Color {
         guard pct > 0 else { return neutralEmpty }
         let intensity = min(1, Double(pct) / 100)
-        return Color(hex: "#5aa9f0").opacity(0.25 + intensity * 0.75)
+        return water.opacity(0.25 + intensity * 0.75)
     }
 
     /// 5 рівнів теплокарти «Коли ти пʼєш».
     public static func heatmapFill(level: Int) -> Color {
         switch level {
-        case 1: return Color(hex: "#5aa9f0").opacity(0.28)
-        case 2: return Color(hex: "#5aa9f0").opacity(0.52)
-        case 3: return Color(hex: "#5aa9f0").opacity(0.76)
-        case 4: return Color(hex: "#5aa9f0")
+        case 1: return water.opacity(0.28)
+        case 2: return water.opacity(0.52)
+        case 3: return water.opacity(0.76)
+        case 4: return water
         default: return neutralTrack
         }
     }
@@ -170,8 +197,10 @@ public enum WTRadius {
     /// Чип «+N» XP у рядку завдання (SPEC-QUESTS §9.1).
     public static let chipSmall: CGFloat = 8
     public static let control: CGFloat = 14
-    public static let button: CGFloat = 18
-    public static let primaryButton: CGFloat = 20
+    /// Кнопки нових дизайнів — пігулки (`.btn` макетів, `border-radius: 999px`); заокруглення більше за пів
+    /// висоти SwiftUI сам обрізає до пігулки.
+    public static var button: CGFloat { WTDesign.active == .classic ? 18 : pill }
+    public static var primaryButton: CGFloat { WTDesign.active == .classic ? 20 : pill }
     public static let tile: CGFloat = 20
     public static let panel: CGFloat = 22
     public static let card: CGFloat = 24
@@ -187,6 +216,22 @@ public enum WTSpacing {
     public static let cardPaddingV: CGFloat = 20
     public static let cardPaddingH: CGFloat = 18
     public static let cardGap: CGFloat = 18
+    /// Нижня панель нових дизайнів (WAT-72): поля з боків (`.tabbar{left:24px;right:24px}`) і зазор між нею
+    /// й останнім рядком прокрутки.
+    public static let tabBarSide: CGFloat = 24
+    public static let tabBarGap: CGFloat = 12
+    /// «Сьогодні» нових дизайнів (WAT-73): `.sp8` між шапкою й циферблатом, `.sp32` між блоками, `.sp12` під
+    /// заголовком секції; тост — `top:58px` від верху кадру, тобто трохи нижче безпечної зони.
+    public static let todayGap: CGFloat = 8
+    public static let todayBlock: CGFloat = 32
+    public static let todaySectionGap: CGFloat = 12
+    public static let toastTop: CGFloat = 4
+    /// «Статистика», «Прогрес» і «Календар» нових дизайнів (WAT-74): `.sp16` між сусідніми блоками, `.sp24` — між
+    /// групами, `.sp32` — перед секцією з заголовком (`todayBlock`).
+    public static let overviewGap: CGFloat = 16
+    public static let overviewBlock: CGFloat = 24
+    /// Неактивна кнопка (крайній місяць календаря).
+    public static let disabledOpacity: Double = 0.35
 }
 
 public struct WTShadow {
@@ -195,7 +240,11 @@ public struct WTShadow {
     public let x: CGFloat
     public let y: CGFloat
 
-    public static let card = WTShadow(color: Color(hex: "#1e3c78").opacity(0.06), radius: 12, x: 0, y: 8)
+    /// Картки нових дизайнів пласкі; лише світлий «Монохром» має легку тінь (`--shadow` макета).
+    public static var card: WTShadow {
+        let color = WTDesign.active.adaptive(\.cardShadow) ?? Color(hex: "#1e3c78").opacity(0.06)
+        return WTShadow(color: color, radius: 12, x: 0, y: 8)
+    }
     public static let sheet = WTShadow(color: Color(hex: "#081020").opacity(0.15), radius: 20, x: 0, y: -12)
     public static let modal = WTShadow(color: Color(hex: "#142850").opacity(0.25), radius: 25, x: 0, y: 20)
     public static let knob = WTShadow(color: Color.black.opacity(0.25), radius: 1.5, x: 0, y: 1)

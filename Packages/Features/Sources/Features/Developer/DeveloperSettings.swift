@@ -2,6 +2,7 @@ import Foundation
 import SwiftData
 import Core
 import Persistence
+import DesignSystem
 
 /// Стан режиму розробника між запусками (WAT-68) — у `UserDefaults`, а не в базі: стирання бази його не чіпає, а
 /// зсув годинника потрібен раніше, ніж відкриється сховище.
@@ -11,6 +12,14 @@ public enum DeveloperSettings {
 
     static let clockOffsetKey = "wt.developer.clockOffset"
     static let pendingResetKey = "wt.developer.pendingReset"
+    static let designKey = "wt.developer.design"
+
+    /// Дизайн застосунку (WAT-70). Тут, а не в профілі: це перемикач для порівняння дизайнів, а не налаштування
+    /// людини, і скидання прогресу його не чіпає. Невідомий рядок (дизайн прибрали) — поточний.
+    public static var design: WTDesign {
+        get { defaults.string(forKey: designKey).flatMap(WTDesign.init(rawValue:)) ?? .classic }
+        set { defaults.set(newValue.rawValue, forKey: designKey) }
+    }
 
     /// Зсув годинника в секундах — застосунок збирає з ним `OffsetClock` на старті.
     public static var clockOffset: TimeInterval {
