@@ -19,7 +19,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 make project        # xcodegen generate
 make build          # збірка в симулятор (пінить -derivedDataPath DerivedData)
-make test-packages  # 1011 unit-тестів 10 пакетів (+19 аудиту на вимогу), без симулятора — швидкий цикл
+make test-packages  # 1023 unit-тести 10 пакетів (+19 аудиту на вимогу), без симулятора — швидкий цикл
 make test-ui        # 74 e2e-сценарії (XCUITest) у симуляторі
 make test           # обидва набори
 make install        # build + встановити й запустити в booted-симуляторі
@@ -405,8 +405,15 @@ Features → Widgets → DesignSystem → Core
   (`AppRoute.calendar`, `--start-screen calendar`) замість шторки серії: з пігулки «Сьогодні», рядків «Календар» і серії;
   заморожені дні — `GamificationService.frozenDays()`, жива серія — `AppServices.liveStreakDays`. Значки досягнень на
   «Прогресі» — три останні відкриті й найближче з прогресом, не вітрина 3f (та ставить попереду ті, що в процесі).
-- Далі за макетами — «Знання», налаштування, онбординг і віджети (WAT-75), текстури «Графіту» (WAT-76); екрани стека
-  («Шлях рівнів», досягнення, призи, звіт) поки в старій будові.
+- **«Знання», налаштування, онбординг, віджети** (WAT-75). Бібліотека — одна обкладинка-ілюстрація (незакінчена історія
+  чи перша непрочитана; усе прочитано — немає), полиці — чипи `WTAmountChips` (`learn.shelf.*`), рядки з
+  мініатюрою; тексти й картинка — `LearnLibraryPresenter`. «Налаштування» й «Сповіщення» — `WTSettingsSection` /
+  `WTSettingsGroup` (у поточному дизайні — та сама `WTCard`). Вікна-рішення («Графік дня», «Нагадувань забагато?») —
+  `WTDecisionHeader` з ілюстрацією, вибір — `WTRadioRow`, дія — лише «Готово». Онбординг — `OnboardingDesignedView`
+  (смуги кроків, «Крок N з M», круглий `WTFab` «далі»), тіло кроків — той самий `OnboardingStepBody`. Віджети: «Склянка»
+  (S), «Прогрес» (M) і прямокутник екрана блокування — тексти `WidgetPresenter.bigVolume` / `nextLevelLine` / `lockLine`
+  / `designedQuests` (тижневе завдання — завжди останнім рядком); **тонований режим — класичний** (`WTTheme.tinted`).
+- Далі — текстури «Графіту» (WAT-76); екрани стека («Шлях рівнів», досягнення, призи, звіт) поки в старій будові.
 
 ### Режим розробника (WAT-68)
 
