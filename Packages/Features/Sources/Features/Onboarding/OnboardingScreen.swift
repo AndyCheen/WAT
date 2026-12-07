@@ -5,6 +5,7 @@ import DesignSystem
 /// Онбординг на весь екран (WAT-56, SPEC-ONBOARDING). Дизайн — за тимчасовим перемикачем `OnboardingDesign`
 /// до вибору остаточного в WAT-57; кроки, тексти й логіка в обох спільні.
 public struct OnboardingScreen: View {
+    @Environment(\.wtTheme) private var theme
     @Bindable private var model: OnboardingModel
     private let design: OnboardingDesign
     private typealias P = OnboardingPresenter
@@ -16,9 +17,14 @@ public struct OnboardingScreen: View {
 
     public var body: some View {
         ZStack {
-            switch design {
-            case .scene: OnboardingSceneView(model: model)
-            case .steps: OnboardingStepsView(model: model)
+            // Нові дизайни (WAT-75) мають свій каркас з макетів; перемикач «Сцена» / «Кроки» — лише для поточного.
+            if theme.design != .classic {
+                OnboardingDesignedView(model: model)
+            } else {
+                switch design {
+                case .scene: OnboardingSceneView(model: model)
+                case .steps: OnboardingStepsView(model: model)
+                }
             }
             if model.isConfirmingExit {
                 WTModal(maxWidth: 320, onDismiss: model.stay) {
@@ -187,6 +193,90 @@ struct OnboardingStepsView: View {
     }
 }
 
+// MARK: - Нові дизайни
+
+/// Каркас онбордингу «Монохрому» й «Графітів» (WAT-75, `#onboarding` макетів): одне питання на екран, угорі —
+/// «назад», «Крок N з M» і смуги кроків, унизу — темна кругла «Далі». Ілюстрація — лише на вітанні й у вікні-рішенні
+/// «Нагадування»; тіло кроків — спільне `OnboardingStepBody`.
+struct OnboardingDesignedView: View {
+    @Environment(\.wtTheme) private var theme
+    @Bindable var model: OnboardingModel
+
+    var body: some View {
+        ZStack {
+            theme.screen.ignoresSafeArea()
+            VStack(alignment: .leading, spacing: 0) {
+                top
+                    .padding(.horizontal, WTSpacing.screenSide)
+                GeometryReader { geometry in
+                    ScrollViewReader { proxy in
+                        ScrollView(showsIndicators: false) {
+                            // Поля — всередині прокрутки: інакше вона обрізає тінь груп по боках.
+                            OnboardingStepBody(model: model, design: .steps)
+                                .padding(.vertical, WTSpacing.overviewBlock)
+                                .padding(.horizontal, WTSpacing.screenSide)
+                                .frame(minHeight: geometry.size.height, alignment: bottomAligned ? .bottom : .top)
+                                .id(model.step)
+                                .transition(OnboardingTransition.step(forward: model.movesForward))
+                        }
+                        .scrollBounceBehavior(.basedOnSize)
+                        .onChange(of: model.expansion) { old, new in OnboardingTransition.reveal(old, new, proxy) }
+                    }
+                }
+                OnboardingFooter(model: model)
+                    .padding(.horizontal, WTSpacing.screenSide)
+                    .padding(.bottom, WTSpacing.todayGap)
+            }
+        }
+    }
+
+    /// Вітання, нагадування й фініш — текст унизу під ілюстрацією, як у макеті; питання — від верху.
+    private var bottomAligned: Bool { model.step == .hello || model.step == .reminders || model.step == .done }
+
+    /// Над вітанням першого запуску — лише «Пропустити» праворуч: у підвалі його вже немає, і в дереві доступності
+    /// воно одне.
+    @ViewBuilder
+    private var top: some View {
+        if model.step == .hello && model.mode == .firstRun {
+            HStack { Spacer(); OnboardingTrailingButton(model: model, onColor: false) }
+        } else if !model.hidesTopBar {
+            VStack(spacing: WTSpacing.todaySectionGap) {
+                HStack {
+                    WTOutlineIconButton(.arrowBack, action: model.back)
+                        .accessibilityLabel("Назад")
+                        .accessibilityIdentifier("onboarding.back")
+                    Spacer()
+                    OnboardingTrailingButton(model: model, onColor: false)
+                }
+                // Поверх, а не між: «Пропустити» ширше за «назад», і лічильник між ними з'їхав би від центру.
+                .overlay {
+                    if let number = model.questionNumber {
+                        Text(OnboardingPresenter.stepCounter(number, of: model.questionCount))
+                            .font(WTFont.text(12, .regular))
+                            .foregroundStyle(theme.textMuted)
+                    }
+                }
+                stepBars
+            }
+            .transition(.opacity)
+        }
+    }
+
+    /// `.steps` макета: по смузі на питання, пройдені й поточне — кольору тексту.
+    private var stepBars: some View {
+        let reached = model.questionNumber ?? model.questionCount
+        return HStack(spacing: 4) {
+            ForEach(0..<model.questionCount, id: \.self) { index in
+                Capsule()
+                    .fill(index < reached ? theme.textPrimary : theme.line)
+                    .frame(height: 4)
+            }
+        }
+        .animation(WTAnimation.fade, value: reached)
+        .accessibilityHidden(true)
+    }
+}
+
 /// «Пропустити» на першому запуску, ✕ у повторному проході (§6, §7.4).
 struct OnboardingTrailingButton: View {
     @Environment(\.wtTheme) private var theme
@@ -194,7 +284,16 @@ struct OnboardingTrailingButton: View {
     let onColor: Bool
 
     var body: some View {
-        if model.mode == .firstRun {
+        if theme.design != .classic {
+            if model.mode == .firstRun {
+                WTLinkButton(OnboardingPresenter.skip, action: model.skip)
+                    .accessibilityIdentifier("onboarding.skip")
+            } else {
+                WTOutlineIconButton(.close, action: model.close)
+                    .accessibilityLabel("Закрити")
+                    .accessibilityIdentifier("onboarding.close")
+            }
+        } else if model.mode == .firstRun {
             Button(OnboardingPresenter.skip, action: model.skip)
                 .font(WTFont.text(15, .heavy))
                 .foregroundStyle(onColor ? Color.white : theme.textMuted)
