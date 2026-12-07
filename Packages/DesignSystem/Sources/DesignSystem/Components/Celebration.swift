@@ -65,14 +65,16 @@ public extension WTTheme {
     /// мав контраст 2,3–2,9 : 1 там, де стоять назва й опис. Тож світла вода глибшає до тих самих синіх, що в темній
     /// темі: верх — світлий, як кільце, від 40 % висоти — глибина (рішення від 20.10.2026, SPEC-ACHIEVEMENTS §8.8).
     var celebrationWater: [Gradient.Stop] {
-        isDark
+        // Нові дизайни (WAT-70) — без градієнтів: суцільне темне тло під білим текстом.
+        if let deep { return [.init(color: deep, location: 0), .init(color: deep, location: 1)] }
+        return isDark
             ? [.init(color: ringEnd, location: 0), .init(color: waterDeep, location: 1)]
             : [.init(color: ringEnd, location: 0), .init(color: WTTheme.dark.ringEnd, location: 0.4),
                .init(color: WTTheme.dark.waterDeep, location: 1)]
     }
 
     /// Текст на білій кнопці: найглибша вода — контраст 6,5 : 1 на білому в обох темах.
-    var celebrationInk: Color { WTTheme.dark.waterDeep }
+    var celebrationInk: Color { deep ?? WTTheme.dark.waterDeep }
 }
 
 /// Вікно на весь екран. Сторінки гортає саме: «Далі» на не останній, на останній — `finishTitle`

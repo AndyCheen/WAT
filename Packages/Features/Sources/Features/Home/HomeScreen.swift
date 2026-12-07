@@ -160,6 +160,7 @@ public struct HomeScreen: View {
                     WTLevelDrop(
                         level: model.level.level,
                         color: theme.accent,
+                        ink: theme.onAccent,
                         hasBadge: model.hasNewAchievements,
                         badgeBorder: theme.screen
                     )

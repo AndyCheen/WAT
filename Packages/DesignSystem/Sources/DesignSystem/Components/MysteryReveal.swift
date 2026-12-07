@@ -115,7 +115,7 @@ public struct WTMysteryReveal: View {
                 if outcome.count > 1 {
                     Text("×\(outcome.count)")
                         .font(WTFont.text(17, .heavy))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(theme.onAccent)
                         .padding(.horizontal, 10)
                         .frame(height: 32)
                         .background(theme.accent, in: Capsule())

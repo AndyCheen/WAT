@@ -19,7 +19,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 make project        # xcodegen generate
 make build          # збірка в симулятор (пінить -derivedDataPath DerivedData)
-make test-packages  # 966 unit-тестів 10 пакетів (+19 аудиту на вимогу), без симулятора — швидкий цикл
+make test-packages  # 975 unit-тестів 10 пакетів (+19 аудиту на вимогу), без симулятора — швидкий цикл
 make test-ui        # 74 e2e-сценарії (XCUITest) у симуляторі
 make test           # обидва набори
 make install        # build + встановити й запустити в booted-симуляторі
@@ -369,6 +369,20 @@ Features → Widgets → DesignSystem → Core
   (`WTStoryStyle`), ілюстрації — `WTScene*` з «чорнилом» `WTLearnInk`. Прихованої верхньої панелі не має бути в дереві
   доступності — не лише прозорої (друге «Пропустити» ламало e2e).
 
+### Дизайни (WAT-70, WAT-71)
+
+- Той самий застосунок у кількох стилях — щоб порівняти їх у живому користуванні на тих самих даних (рішення від
+  06.12.2026). `WTDesign` (`DesignSystem/Design.swift`): «Поточний» і три з `Design/Styles/` — `Monochrome.html`,
+  `Graphite.html`, `GraphiteBlue.html`. Перемикач — «Режим розробника» → «Дизайн», вибір — `DeveloperSettings.design`
+  (живе між запусками; під `--uitest-*` сховище тимчасове — e2e завжди на «Поточному»), у віджет — знімком (`designRaw`).
+- `WTDesign.active` — **глобальний**, не в `Environment`: статичні `WTColor`, `WTFont`, `WTShadow.card`, `WTRadius.button`
+  кличуть сотні місць. Ставить його `AppServices` (у віджеті — `SnapshotTimeline.entry`) **до** побудови дерева, зміну
+  дерево бачить через `.id(services.design)` у `RootView` — перебудову з нуля, стек екранів лишається.
+- Новий дизайн — `case` і його `WTDesignTones` (імена як у CSS макетів): тема — `WTTheme.make(_:dark:)`, фіксовані кольори —
+  `WTColor` через `designed(_:)`, шрифт — Manrope на все (`WTFont.Family.manrope`), надрядки «Графітів» — IBM Plex Mono
+  (`WTFont.overline`). Шрифти — `App/Resources/Fonts`, у `UIAppFonts` обох цілей.
+- Поки міняються лише палітра, шрифт, тіні й форма кнопок; будова екранів за макетами — підзадачі WAT-72…76.
+
 ### Режим розробника (WAT-68)
 
 - «Налаштування» → «Режим розробника» — **лише DEBUG**: `#if DEBUG` на самому рядку, як «План сповіщень»; екрани й доменні
@@ -459,6 +473,9 @@ ViewModel-и — `@MainActor @Observable`, кешують знімки в збе
 - Гаптика — семантична: `.wtFeedback(trigger:)` з `WTFeedback` (`.add`, `.goalReached`,
   `.levelUp`…), а не «дай medium impact». Глобальний вимикач — `\.wtHapticsEnabled`.
 - Натискання — `WTPressStyle`, не `.plain`.
+- Текст на заливці `theme.accent` — `theme.onAccent`, на `WTColor.orange` / `success` — `WTColor.onInk`, не `.white`:
+  у «Графіті» темної теми акцент світлий (WAT-71). Повноекранне тло під білим текстом — `theme.waterDeep` (у нових
+  дизайнах — темний `deep`).
 - Показ/приховування шторок — **тільки через `withAnimation(WTAnimation.sheet)`**
   (див. `HomeViewModel.present(_:)`). Пряме присвоєння `model.sheet = …` обходить
   `withAnimation`, і перехід `WTSheet` не програється взагалі. Вікно «Склянка» на весь екран —
@@ -588,4 +605,5 @@ ViewModel-и — `@MainActor @Observable`, кешують знімки в збе
 | `QUESTS-PLAN.md` | план реалізації WAT-29 для виконавця: §1 двигун і каталог, §2 головний / 3f / віджет, §3 несподівані (сповіщення `.challenge`, налаштування, «Несподіванка») |
 | `Design/Quests.html` | макет завдань (WAT-29): три варіанти блоку на головному, погоджено A «Розділи»; віджет «Прогрес» і сповіщення несподіваного |
 | `DESIGN-TOKENS.md` | витяг токенів з макетів |
+| `Design/Styles/*.html` | макети нових дизайнів (WAT-70): «Монохром», «Графіт», «Графіт · синій»; перемикач — у режимі розробника, перенос — WAT-71…76 |
 | `WaterTracker.html` | оригінальні макети (1a, 3f, 2e, 4a) |

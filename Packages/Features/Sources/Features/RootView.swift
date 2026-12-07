@@ -62,7 +62,7 @@ public struct RootView: View {
     }
 
     public var body: some View {
-        WTThemedContainer(mode: themeMode, hapticsEnabled: hapticsEnabled) {
+        WTThemedContainer(mode: themeMode, design: services.design, hapticsEnabled: hapticsEnabled) {
             NavigationStack(path: $path) {
                 HomeScreen(
                     services: services,
@@ -80,6 +80,9 @@ public struct RootView: View {
                     destination(route).wtHideNavigationBar()
                 }
             }
+            // Зміна дизайну (WAT-70) — перебудова з нуля: статичні кольори й шрифти не відстежуються, тож інакше
+            // старим лишилось би все, що не читає `wtTheme`. Стек `path` живе в `RootView` і переживає перебудову.
+            .id(services.design)
             // Усередині контейнера: тема (`wtTheme`) діє лише на його вміст.
             .overlay {
                 if let onboarding {

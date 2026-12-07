@@ -111,10 +111,14 @@ public struct WTLevelDrop: View {
     private let size: CGFloat
     private let hasBadge: Bool
     private let badgeBorder: Color
+    /// Цифра на краплі — `onAccent` теми: у «Графіті» темної теми крапля світла.
+    private let ink: Color
 
-    public init(level: Int, color: Color, size: CGFloat = 30, hasBadge: Bool = false, badgeBorder: Color = .white) {
+    public init(level: Int, color: Color, ink: Color = .white, size: CGFloat = 30, hasBadge: Bool = false,
+                badgeBorder: Color = .white) {
         self.level = level
         self.color = color
+        self.ink = ink
         self.size = size
         self.hasBadge = hasBadge
         self.badgeBorder = badgeBorder
@@ -126,7 +130,7 @@ public struct WTLevelDrop: View {
                 WTDropShape().fill(color)
                 Text("\(level)")
                     .font(WTFont.number(size * 0.4, .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(ink)
                     .offset(y: size * 0.09)
             }
             .frame(width: size, height: size)
@@ -154,7 +158,7 @@ struct WTBoostBadge: View {
     var body: some View {
         Text(label)
             .font(WTFont.text(fontSize, .heavy))
-            .foregroundStyle(.white)
+            .foregroundStyle(WTColor.onInk)
             .padding(.horizontal, fontSize * 0.5)
             .padding(.vertical, fontSize * 0.2)
             .background(WTColor.orange, in: Capsule())

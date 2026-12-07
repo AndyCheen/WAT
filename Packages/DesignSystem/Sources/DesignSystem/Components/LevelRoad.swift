@@ -38,7 +38,7 @@ public struct WTRoadNode: View {
             switch style {
             case .passed:
                 Circle().fill(theme.accent)
-                label(color: .white)
+                label(color: theme.onAccent)
             case .current(let fraction):
                 Circle().fill(theme.screen)
                 Circle().stroke(theme.dotOff, lineWidth: 4).padding(2)
@@ -276,7 +276,7 @@ struct WTRoadIconView: View {
                     if case .single(_, let count) = icon, count > 1 {
                         Text("×\(count)")
                             .font(WTFont.text(11, .heavy))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(theme.onAccent)
                             .padding(.horizontal, 6)
                             .frame(height: 20)
                             .background(theme.accent, in: Capsule())
@@ -286,7 +286,7 @@ struct WTRoadIconView: View {
                 }
                 .overlay(alignment: .topTrailing) {
                     if showsCheck {
-                        WTIcons.check(color: .white, size: 8)
+                        WTIcons.check(color: WTColor.onInk, size: 8)
                             .frame(width: 18, height: 18)
                             .background(WTColor.success, in: Circle())
                             .overlay(Circle().stroke(theme.screen, lineWidth: 2))
@@ -397,7 +397,7 @@ public struct WTRoadChoiceCard: View {
                 Button(action: onTake) {
                     Text(takeTitle)
                         .font(WTFont.text(14, .heavy))
-                        .foregroundStyle(selectedId == nil ? theme.textMuted : .white)
+                        .foregroundStyle(selectedId == nil ? theme.textMuted : theme.onAccent)
                         .padding(.horizontal, 16)
                         .frame(height: 34)
                         .background(selectedId == nil ? theme.chip : theme.accent, in: Capsule())
@@ -434,7 +434,7 @@ public struct WTRoadChoiceCard: View {
                     .background(theme.prizeIconBg, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .overlay(alignment: .topTrailing) {
                         if isDone, isSelected {
-                            WTIcons.check(color: .white, size: 8)
+                            WTIcons.check(color: WTColor.onInk, size: 8)
                                 .frame(width: 18, height: 18)
                                 .background(WTColor.success, in: Circle())
                                 .overlay(Circle().stroke(theme.card, lineWidth: 2))
@@ -509,7 +509,7 @@ public struct WTRoadMysteryCard: View {
             Button(action: onOpen) {
                 Text(buttonTitle)
                     .font(WTFont.display(16, .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(isGrand ? WTColor.onInk : theme.onAccent)
                     .frame(maxWidth: .infinity, minHeight: 46)
                     .background(isGrand ? WTColor.orange : theme.accent,
                                 in: RoundedRectangle(cornerRadius: WTRadius.control, style: .continuous))

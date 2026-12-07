@@ -221,7 +221,7 @@ public struct LearnStoryScreen: View {
         return VStack(spacing: 0) {
             ZStack {
                 Circle().fill(theme.accent.opacity(0.18)).frame(width: 108, height: 108)
-                WTIcons.check(color: .white, size: 36)
+                WTIcons.check(color: theme.onAccent, size: 36)
                     .frame(width: 84, height: 84)
                     .background(theme.accent, in: Circle())
             }
@@ -430,7 +430,7 @@ public struct LearnStoryScreen: View {
         Button(action: action) {
             Text(title)
                 .font(WTFont.display(18, .semibold))
-                .foregroundStyle(style.isOnColor ? theme.waterDeep : .white)
+                .foregroundStyle(style.isOnColor ? theme.waterDeep : style == .learnWarm ? WTColor.onInk : theme.onAccent)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 17)
                 .background(style.isOnColor ? Color.white : style == .learnWarm ? WTColor.orange : theme.accent,
