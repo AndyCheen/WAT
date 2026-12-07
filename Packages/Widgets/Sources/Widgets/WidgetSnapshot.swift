@@ -1,5 +1,6 @@
 import Foundation
 import Core
+import DesignSystem
 
 /// Усе, що бачать віджети, — одним значенням (SPEC-WIDGETS §9.1).
 ///
@@ -56,6 +57,8 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     public var reserve: HydrationReserve?
     /// Остання порція з віджета, елемента керування чи «Команд» — для «Скасувати» (SPEC-WIDGETS §4.1).
     public var lastAction: LastAction?
+    /// `WTDesign.rawValue` (WAT-70): віджет малюється в дизайні застосунку. Необов'язкове, як решта нових полів.
+    public var designRaw: String?
 
     public init(
         generatedAt: Date, day: DayKey, unitRaw: Int = 0, timeFormatRaw: Int? = nil, goalMl: Int, totalMl: Int, countedMl: Int,
@@ -64,7 +67,7 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
         streak: Streak, level: Level,
         dailyQuests: [Quest] = [], weeklyQuests: [Quest] = [], weeklyStartsMonday: Bool? = nil,
         expiredDailyQuests: Int? = nil, surprise: Surprise? = nil, dayPartXp: Int = 10,
-        reserve: HydrationReserve? = nil, lastAction: LastAction? = nil
+        reserve: HydrationReserve? = nil, lastAction: LastAction? = nil, designRaw: String? = nil
     ) {
         self.version = Self.currentVersion
         self.generatedAt = generatedAt
@@ -92,10 +95,12 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
         self.dayPartXp = dayPartXp
         self.reserve = reserve
         self.lastAction = lastAction
+        self.designRaw = designRaw
     }
 
     public var volumeUnit: VolumeUnit { VolumeUnit(rawValue: unitRaw) ?? .milliliters }
     public var timeFormat: TimeFormat { timeFormatRaw.flatMap(TimeFormat.init(rawValue:)) ?? .hours24 }
+    public var design: WTDesign { designRaw.flatMap(WTDesign.init(rawValue:)) ?? .classic }
 
     public struct Portion: Codable, Equatable, Sendable {
         public var id: UUID

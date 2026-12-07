@@ -123,6 +123,8 @@ public final class HomeViewModel {
     public private(set) var level: LevelProgress
     public private(set) var streak: StreakSummary = .empty
     public private(set) var quickAmounts: [Int] = []
+    /// Обраний чип порції нових дизайнів (WAT-73) — позиція серед `quickAmounts`.
+    public private(set) var selectedPortionIndex = 0
     /// Підказки шторки «Інше» — свої, з екрана «Кнопки порцій» (WAT-45).
     public private(set) var customChips: [Int] = []
     /// Система об'єму (WAT-46); перечитується в `reload()` — зміна в налаштуваннях видна після «назад».
@@ -208,6 +210,7 @@ public final class HomeViewModel {
         level = services.gamification.levelProgress()
         streak = services.gamification.streakSummary()
         quickAmounts = services.hydration.quickAddAmounts()
+        selectedPortionIndex = services.hydration.selectedPortionIndex()
         customChips = services.hydration.quickAddAmounts(.customSheet)
         volumeUnit = services.hydration.volumeUnit
         timeFormat = services.profile.timeFormat
@@ -274,6 +277,37 @@ public final class HomeViewModel {
             pulse = HomePulse(kind: .added(ml))
         }
     }
+
+    // MARK: - Чипи порцій нових дизайнів (WAT-73)
+
+    /// Обʼєм обраного чипа; `nil` — кнопок порцій немає зовсім.
+    public var selectedPortionMl: Int? {
+        quickAmounts.indices.contains(selectedPortionIndex) ? quickAmounts[selectedPortionIndex] : nil
+    }
+
+    /// Вибір чипа лише запамʼятовується — порцію додає кнопка «Додати».
+    public func selectPortion(at index: Int) {
+        guard quickAmounts.indices.contains(index) else { return }
+        selectedPortionIndex = index
+        services.hydration.selectPortion(at: index)
+    }
+
+    /// «Додати 250 мл»: без кнопок порцій — шторка «Інше».
+    public func addSelected() {
+        if let ml = selectedPortionMl { add(ml) } else { openCustom() }
+    }
+
+    /// Циферблат доби на цю хвилину. Як і капсула, кличеться з `TimelineView`, а час бере з `Clock`.
+    func dayDial() -> DayDial {
+        DayDialPresenter.make(.init(
+            curve: dayCurve, portions: dayPortions, minute: services.calendar.minuteOfDay(services.calendar.now),
+            totalMl: day.totalMl, goalMl: day.goalMl, completionPct: day.completionPct, goalMet: day.goalMet,
+            dayRhythm: services.profile.dayRhythmEnabled, unit: volumeUnit, format: timeFormat
+        ))
+    }
+
+    /// «Нд, 29 листопада» — у шапці нових дизайнів.
+    var dateTitle: String { ReportFormat.dayTitle(day.dayKey) }
 
     /// Кнопка «Інше» — з останнім доданим через шторку об'ємом (WAT-45). Тап по сповіщенню йде
     /// через `apply(_:)` з типовою порцією P: текст сповіщення називає саме її (§6.4).
@@ -692,9 +726,12 @@ public final class HomeViewModel {
 
     /// Блок на цю хвилину. Екран викликає його з `TimelineView`: рядок із минулим дедлайном зникає, поки екран
     /// відкритий. Час — від `Clock`, як у капсули частини доби.
-    func questBlock() -> QuestBlock {
+    ///
+    /// - Parameter showCompleted: нові дизайни (WAT-73) лишають виконані в списку з галочкою — без «Виконані · N».
+    func questBlock(showCompleted: Bool? = nil) -> QuestBlock {
         QuestBlock.make(board: questBoard, now: services.calendar.now,
-                        celebrating: celebratingQuestIds.union(pendingQuestIds), showCompleted: showCompletedQuests)
+                        celebrating: celebratingQuestIds.union(pendingQuestIds),
+                        showCompleted: showCompleted ?? showCompletedQuests)
     }
 
     func isCelebrating(_ quest: QuestSnapshot) -> Bool { celebratingQuestIds.contains(quest.id) }
@@ -765,6 +802,9 @@ public final class HomeViewModel {
         guard let last = streak.lastCountedDay else { return false }
         return (0...1).contains(services.calendar.daysBetween(last, services.calendar.today))
     }
+
+    /// Число на пігулці серії нових дизайнів: жива серія чи нуль. Крапок тижня там немає — лише пігулка (WAT-73).
+    public var streakDays: Int { isStreakAlive ? streak.current : 0 }
 
     public var pctLabel: String { "\(day.completionPct)%" }
     public var volumeLabel: String {

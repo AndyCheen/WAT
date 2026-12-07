@@ -1,0 +1,2026 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WaterTracker — стиль «Графіт · синій»</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Montserrat:wght@400;500;600;700&family=Onest:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   ТОКЕНИ «Графіту» — жодного відтінку: усі значення — чисті сірі (R = G = B).
+   Акцент — те саме чорнило, що й текст. Те, що в «Монохромному мінімалізмі» розрізняв
+   синій (вода, ціль, «закрито»), тут розрізняє фактура — див. шар «ФАКТУРА» в кінці стилів.
+   border-strong — новий: риски циферблата й пунктири, яким звичайна межа заслабка.
+   ===================================================================== */
+.theme-light{
+  --bg:#EBEBEB; --surface:#F6F6F6; --surface-inverse:#161616;
+  --text-primary:#161616; --text-secondary:#5C5C5C; --text-on-inverse:#F6F6F6;
+  --border:#D4D4D4; --border-strong:#A3A3A3; --accent:#161616; --accent-soft:#DCDCDC; --text-on-accent:#F6F6F6;
+  --shadow:none; --knob:var(--surface);
+  /* Дошка презентації — не частина застосунку. */
+  --canvas:#DEDEDE; --canvas-text:#161616; --canvas-muted:#545454;
+}
+.theme-dark{
+  --bg:#121212; --surface:#1C1C1C; --surface-inverse:#EDEDED;
+  --text-primary:#EDEDED; --text-secondary:#9C9C9C; --text-on-inverse:#121212;
+  --border:#2E2E2E; --border-strong:#5E5E5E; --accent:#EDEDED; --accent-soft:#2A2A2A; --text-on-accent:#121212;
+  --shadow:none; --knob:var(--text-primary);
+  --canvas:#0A0A0A; --canvas-text:#EDEDED; --canvas-muted:#9C9C9C;
+}
+/* Похідні: «чорнило» ілюстрацій і «папір», яким фігури перекривають одна одну. */
+.theme-light, .theme-dark{ --ink:var(--text-primary); --paper:var(--bg); --water-fill:url(#pt-hatch); --soft-fill:url(#pt-wdots);
+  /* Колір води. У «Графіті» це те саме чорнило; перемикач «Колір» робить його синім — і лише його. */
+  --water:var(--text-primary); --water-inv:var(--text-on-inverse); --water-on:var(--text-on-inverse); }
+/* «Графіт · синій»: ще дві теми — ті самі сірі, але вода синя. Значення синього — з «Монохромного мінімалізму»
+   (світлий — із поправкою AA: білий текст на кнопці 5,1:1). На інверсній картці синій — з протилежної теми. */
+.c-blue.theme-light, .c-blue .theme-light{ --water:#136CD2; --water-inv:#4DA6FF; --water-on:#FFFFFF; }
+.c-blue.theme-dark, .c-blue .theme-dark{ --water:#4DA6FF; --water-inv:#136CD2; --water-on:#121212; }
+.inv{ --ink:var(--text-on-inverse); --paper:var(--surface-inverse); --water-fill:url(#pt-hatch-inv); --soft-fill:url(#pt-wdots-inv); --water:var(--water-inv); }
+.card, .group, .tabbar, .wid{ --paper:var(--surface); }
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--font,'Manrope'),system-ui,sans-serif;background:var(--canvas);color:var(--canvas-text);
+     -webkit-font-smoothing:antialiased;padding:0 40px 140px;transition:background .3s}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+svg{display:block}
+
+/* ---------- дошка ---------- */
+.top{position:sticky;top:0;z-index:50;background:var(--canvas);padding:18px 0 14px;margin-bottom:8px;
+     display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;border-bottom:1px solid var(--border)}
+.top .brand{font-weight:700;font-size:15px;margin-right:auto}
+.ctl{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--canvas-muted)}
+.seg{display:flex;gap:2px;background:var(--surface);border-radius:999px;padding:3px}
+.seg button{height:30px;padding:0 13px;border-radius:999px;font-size:13px;font-weight:600;color:var(--text-secondary)}
+.seg button.on{background:var(--surface-inverse);color:var(--text-on-inverse)}
+.toc{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;font-weight:600;width:100%}
+.toc a{color:var(--canvas-muted);text-decoration:none}
+.toc a:hover{color:var(--canvas-text)}
+.hero{max-width:1100px;padding:56px 0 8px}
+.hero h1{font-size:56px;line-height:1.05;letter-spacing:-.03em;font-weight:700}
+.hero p{font-size:16px;line-height:1.6;color:var(--canvas-muted);max-width:760px;margin-top:18px}
+.hero p b{color:var(--canvas-text);font-weight:600}
+section{padding-top:72px;scroll-margin-top:96px}
+section > h2{font-size:32px;letter-spacing:-.02em;font-weight:700;line-height:1.1}
+section > .lead{font-size:15px;line-height:1.6;color:var(--canvas-muted);max-width:860px;margin:10px 0 28px}
+section > .lead b{color:var(--canvas-text);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:48px 36px;align-items:flex-start}
+.fw{width:402px}
+.cap{font-size:13px;font-weight:700;margin-bottom:12px;display:flex;gap:8px;align-items:baseline}
+.cap span{color:var(--canvas-muted);font-weight:500}
+.note{font-size:13px;line-height:1.55;color:var(--canvas-muted);margin-top:14px}
+.note b{color:var(--canvas-text);font-weight:600}
+
+/* ---------- карта застосунку ---------- */
+.map{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;max-width:1300px}
+.map > div{background:var(--surface);border-radius:24px;padding:22px;color:var(--text-primary)}
+.map h3{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;margin-bottom:12px}
+.map ul{list-style:none;font-size:13px;line-height:1.5;color:var(--text-secondary)}
+.map li{padding:7px 0;border-top:1px solid var(--border)}
+.map li b{color:var(--text-primary);font-weight:600}
+.map .wide{grid-column:1/-1;display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.map .wide > div{flex:1;min-width:260px}
+
+/* ---------- дизайн-система ---------- */
+.ds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-width:1300px}
+.ds > div{background:var(--surface);border-radius:24px;padding:24px;color:var(--text-primary);--paper:var(--surface)}
+.ds h4{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-secondary);margin-bottom:16px}
+.sw{display:grid;grid-template-columns:1fr 1fr;gap:0;border-radius:18px;overflow:hidden;border:1px solid var(--border)}
+.sw > div{padding:14px}
+.sw .t{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-secondary);margin-bottom:10px}
+.swr{display:flex;align-items:center;gap:10px;font-size:12px;padding:4px 0;color:var(--text-primary)}
+.swr i{width:22px;height:22px;border-radius:7px;flex:none;box-shadow:inset 0 0 0 1px var(--border)}
+.swr code{margin-left:auto;font:500 11px ui-monospace,Menlo,monospace;color:var(--text-secondary)}
+.typo > *{margin-bottom:12px}
+.comp{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.icons{display:grid;grid-template-columns:repeat(8,1fr);gap:14px 8px;color:var(--text-primary)}
+.icons svg{width:24px;height:24px;margin:auto}
+
+/* ---------- кадр пристрою ---------- */
+.frame{width:402px;height:874px;border-radius:52px;background:var(--bg);color:var(--text-primary);position:relative;overflow:hidden;
+       box-shadow:0 0 0 1px var(--border),0 30px 60px rgba(0,0,0,.08);user-select:none;transition:background .3s,color .3s}
+.sb{position:absolute;top:0;left:0;right:0;height:54px;display:flex;align-items:center;justify-content:space-between;
+    padding:4px 30px 0 44px;font-weight:600;font-size:16px;z-index:8;pointer-events:none}
+.sb .ic{width:72px;height:14px}
+.isl{position:absolute;top:11px;left:50%;margin-left:-62px;width:124px;height:36px;border-radius:20px;background:#000;z-index:9}
+.hi{position:absolute;bottom:8px;left:50%;margin-left:-70px;width:140px;height:5px;border-radius:3px;background:var(--text-primary);z-index:9}
+.scr{position:absolute;inset:54px 0 0;overflow-y:auto;overflow-x:hidden;padding:8px 24px 140px;scrollbar-width:none}
+.scr::-webkit-scrollbar{display:none}
+.fixed{position:absolute;inset:54px 0 0;padding:8px 24px 40px;display:flex;flex-direction:column}
+
+/* ---------- типографіка ---------- */
+.h1{font-size:36px;font-weight:700;line-height:1.1;letter-spacing:-.025em}
+.h1x{font-size:40px;font-weight:700;line-height:1.05;letter-spacing:-.03em}
+.h2{font-size:20px;font-weight:600;line-height:1.25;letter-spacing:-.01em}
+.h3{font-size:16px;font-weight:600;line-height:1.3}
+.body{font-size:14px;line-height:1.5;color:var(--text-secondary)}
+.c12{font-size:12px;line-height:1.4;color:var(--text-secondary)}
+.over{font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--text-secondary)}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.04em;font-weight:700;white-space:nowrap}
+.mute{opacity:.68}
+.center{text-align:center}
+.sp8{height:8px}.sp12{height:12px}.sp16{height:16px}.sp24{height:24px}.sp32{height:32px}.grow{flex:1}
+.rsb{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rc{display:flex;align-items:center;gap:8px}
+
+/* ---------- кнопки й контроли ---------- */
+.btn{height:56px;border-radius:999px;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;
+     transition:transform .12s, background .3s}
+.btn:active,.fab:active,.chip:active{transform:scale(.97)}
+.btn svg{width:22px;height:22px}
+.b-acc{background:var(--accent);color:var(--text-on-accent)}
+.b-dark{background:var(--surface-inverse);color:var(--text-on-inverse)}
+.b-link{height:44px;color:var(--text-primary);font-size:15px}
+.fab{width:64px;height:64px;border-radius:50%;background:var(--surface-inverse);color:var(--text-on-inverse);display:flex;align-items:center;justify-content:center;flex:none}
+.fab svg{width:26px;height:26px}
+.ib{width:40px;height:40px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--border);display:flex;align-items:center;justify-content:center;flex:none;color:var(--text-primary)}
+.ib svg{width:20px;height:20px}
+.ib.lg{width:64px;height:64px}.ib.lg svg{width:26px;height:26px}
+.chips{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -24px;padding:0 24px}
+.chips::-webkit-scrollbar{display:none}
+.chips.c{justify-content:center}
+.chip{height:40px;padding:0 18px;border-radius:999px;color:var(--text-secondary);font-weight:600;font-size:15px;white-space:nowrap;flex:none;transition:background .2s,color .2s}
+.chip.on{background:var(--surface-inverse);color:var(--text-on-inverse)}
+.chip.sm{height:34px;padding:0 14px;font-size:13px}
+.pillo{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;box-shadow:inset 0 0 0 1.5px var(--border);font-weight:600;font-size:14px}
+.pillo svg{width:18px;height:18px}
+.tag{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 10px;border-radius:999px;background:var(--accent-soft);color:var(--text-primary);font-size:12px;font-weight:600;white-space:nowrap}
+.tag svg{width:14px;height:14px}
+.tg{width:50px;height:30px;border-radius:15px;background:var(--border);position:relative;flex:none;cursor:pointer;transition:background .2s}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--knob);transition:transform .2s;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.tg.on{background:var(--accent)}.tg.on::after{transform:translateX(20px)}
+.bar{height:6px;border-radius:3px;background:var(--accent-soft);position:relative;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--accent);transition:width .6s}
+.inv .bar{background:none}
+.inv .bar::before{content:"";position:absolute;inset:0;background:currentColor;opacity:.16}
+.segs{display:flex;gap:4px}
+.segs i{flex:1;height:3px;border-radius:2px;background:var(--border)}
+.segs i.on{background:var(--text-primary)}
+.steps{display:flex;gap:4px}
+.steps i{flex:1;height:4px;border-radius:2px;background:var(--border)}
+.steps i.on{background:var(--text-primary)}
+
+/* ---------- поверхні ---------- */
+.card{background:var(--surface);border-radius:24px;padding:20px}
+.inv{background:var(--surface-inverse);color:var(--text-on-inverse);border-radius:24px}
+.inv .c12,.inv .body,.inv .over{color:inherit;opacity:.7}
+.group{background:var(--surface);border-radius:24px;padding:0 20px}
+.gt{margin:28px 4px 10px}
+.li{display:flex;align-items:center;gap:14px;min-height:60px;padding:10px 0;border-bottom:1px solid var(--border)}
+.li:last-child{border-bottom:0}
+.li .t{flex:1;min-width:0;font-size:15px;font-weight:500;line-height:1.3}
+.li .t small{display:block;font-size:12px;font-weight:400;color:var(--text-secondary);margin-top:2px}
+.li .v{color:var(--text-secondary);font-size:14px;white-space:nowrap}
+.li > svg.ch{width:18px;height:18px;color:var(--text-secondary);flex:none}
+.thumb{width:56px;height:56px;border-radius:18px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;flex:none;color:var(--text-primary)}
+.thumb svg{width:28px;height:28px}
+.thumb.lg{width:72px;height:72px;border-radius:20px}.thumb.lg svg{width:34px;height:34px}
+.circ{width:44px;height:44px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--border);display:flex;align-items:center;justify-content:center;flex:none}
+.circ svg{width:22px;height:22px}
+
+/* ---------- навігація ---------- */
+.tabbar{position:absolute;left:24px;right:24px;bottom:28px;height:64px;border-radius:32px;background:var(--surface);
+        box-shadow:var(--shadow),inset 0 0 0 1px var(--border);display:flex;justify-content:space-around;align-items:center;z-index:7}
+.tabbar button{width:56px;height:48px;display:flex;align-items:center;justify-content:center;color:var(--text-secondary)}
+.tabbar button svg{width:24px;height:24px}
+.tabbar button.on{color:var(--text-primary)}
+.tabbar button.on svg{fill:currentColor}
+.nav{display:flex;align-items:center;justify-content:space-between;height:52px;margin-bottom:8px}
+/* Тост — нагорі, під статус-баром: унизу він накладався б на кнопку й інверсну картку несподіваного. */
+.toast{position:absolute;left:24px;right:24px;top:58px;height:56px;border-radius:28px;padding:0 8px 0 20px;display:flex;align-items:center;gap:12px;
+       z-index:8;font-size:14px;font-weight:500;transform:translateY(-12px);opacity:0;pointer-events:none;transition:all .3s;box-shadow:var(--shadow)}
+.toast.show{transform:none;opacity:1;pointer-events:auto}
+.toast button{margin-left:auto;height:40px;padding:0 16px;border-radius:20px;font-weight:600;font-size:14px;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
+
+/* ---------- іконки й ілюстрації ---------- */
+svg.i{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.thumb svg.i,.circ svg.i{stroke-width:1.4}
+.k{fill:none;stroke:var(--ink);stroke-width:var(--lw,2.2);stroke-linecap:round;stroke-linejoin:round}
+.p{fill:var(--paper);stroke:var(--ink);stroke-width:var(--lw,2.2);stroke-linecap:round;stroke-linejoin:round}
+.s{fill:var(--ink)}
+.w{fill:var(--accent)}
+.b{fill:var(--accent-soft)}
+.dash{fill:none;stroke:var(--accent);stroke-width:var(--lw,2.2);stroke-linecap:round;stroke-dasharray:4 9}
+.ill{width:100%;height:auto;color:var(--ink)}
+
+/* ---------- головний: склянка ---------- */
+.vessel{display:flex;justify-content:center}
+.vessel svg{overflow:visible}
+.vglass{fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linejoin:round}
+.vin{fill:var(--surface)}
+.vwater{transition:transform .9s cubic-bezier(.22,1,.36,1)}
+.wave{fill:var(--accent);animation:drift 7s linear infinite}
+@keyframes drift{to{transform:translateX(-90px)}}
+.vtick{stroke:var(--text-secondary);stroke-width:1.5;stroke-linecap:round}
+.vtick.done{stroke:var(--text-primary)}
+.vlab{font-size:12px;font-weight:500;fill:var(--text-secondary)}
+.vlab.done{fill:var(--text-primary);font-weight:600}
+@media (prefers-reduced-motion: reduce){ .wave,.bob{animation:none!important} }
+</style>
+</head>
+<body class="theme-light c-blue">
+
+<!-- ============================ СПРАЙТ ============================ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+  <!-- Фактури: штрих — вода, растр — ціль і тло. -->
+  <pattern id="pt-hatch" width="4.2" height="4.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.3" height="4.2" style="fill:var(--water)"/></pattern>
+  <pattern id="pt-hatch-inv" width="4.2" height="4.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.3" height="4.2" style="fill:var(--water-inv)"/></pattern>
+  <pattern id="pt-dots" width="5.5" height="5.5" patternUnits="userSpaceOnUse"><circle cx="2.75" cy="2.75" r="1.05" style="fill:var(--ink)" opacity=".55"/></pattern>
+  <pattern id="pt-dots-inv" width="5.5" height="5.5" patternUnits="userSpaceOnUse"><circle cx="2.75" cy="2.75" r="1.05" style="fill:var(--text-on-inverse)" opacity=".55"/></pattern>
+  <!-- Растр під водою й ілюстраціями — кольору води: у синій темі це друга фарба, як у різографії. -->
+  <pattern id="pt-wdots" width="5.5" height="5.5" patternUnits="userSpaceOnUse"><circle cx="2.75" cy="2.75" r="1.05" style="fill:var(--water)" opacity=".6"/></pattern>
+  <pattern id="pt-wdots-inv" width="5.5" height="5.5" patternUnits="userSpaceOnUse"><circle cx="2.75" cy="2.75" r="1.05" style="fill:var(--water-inv)" opacity=".6"/></pattern>
+  <!-- Інтерфейсні іконки: сітка 24, обведення 1,5, круглі кінці (у дусі Lucide). -->
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 2.8c3.7 4.3 6.6 7.7 6.6 11.3a6.6 6.6 0 0 1-13.2 0c0-3.6 2.9-7 6.6-11.3Z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><rect x="3.5" y="11" width="4.5" height="9.5" rx="1.6"/><rect x="9.75" y="4" width="4.5" height="16.5" rx="1.6"/><rect x="16" y="14" width="4.5" height="6.5" rx="1.6"/></symbol>
+  <symbol id="i-medal" viewBox="0 0 24 24"><path d="M8.6 13.6 7.4 21.2l4.6-2.6 4.6 2.6-1.2-7.6"/><circle cx="12" cy="8.8" r="6.2"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.2A2.2 2.2 0 0 1 6.2 3H20v14.5H6.2A2.2 2.2 0 0 0 4 19.7Z"/><path d="M4 19.7A1.8 1.8 0 0 0 5.8 21.5H20v-4" fill="none"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M10.24 4.81 L10.57 2.51 L13.43 2.51 L13.76 4.81 L15.84 5.67 L17.70 4.27 L19.73 6.30 L18.33 8.16 L19.19 10.24 L21.49 10.57 L21.49 13.43 L19.19 13.76 L18.33 15.84 L19.73 17.70 L17.70 19.73 L15.84 18.33 L13.76 19.19 L13.43 21.49 L10.57 21.49 L10.24 19.19 L8.16 18.33 L6.30 19.73 L4.27 17.70 L5.67 15.84 L4.81 13.76 L2.51 13.43 L2.51 10.57 L4.81 10.24 L5.67 8.16 L4.27 6.30 L6.30 4.27 L8.16 5.67Z"/><circle cx="12" cy="12" r="3.2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 5.5l6.5 6.5L9 18.5"/></symbol>
+  <symbol id="i-chevl" viewBox="0 0 24 24"><path d="M15 5.5 8.5 12l6.5 6.5"/></symbol>
+  <symbol id="i-chevd" viewBox="0 0 24 24"><path d="M5.5 9l6.5 6.5L18.5 9"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8.5a6 6 0 0 1 12 0c0 6.5 2.8 8.5 2.8 8.5H3.2S6 15 6 8.5Z"/><path d="M10.2 20.5a2 2 0 0 0 3.6 0"/></symbol>
+  <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 2.5v19M3.8 7.25l16.4 9.5M3.8 16.75l16.4-9.5M9.5 4 12 6.5 14.5 4M9.5 20l2.5-2.5 2.5 2.5"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13.5 2.5 4.5 14h7l-1 7.5 9-11.5h-7Z"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M11 3.5l1.9 5.2 5.2 1.9-5.2 1.9L11 17.7l-1.9-5.2-5.2-1.9 5.2-1.9ZM18.5 15v5M16 17.5h5"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4.5" rx="1.2"/><path d="M12 8v13.5M19.5 12.5v7a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-7M7.6 8a2.6 2.6 0 0 1 0-5.2C10.4 2.8 12 8 12 8s1.6-5.2 4.4-5.2a2.6 2.6 0 0 1 0 5.2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10.5" rx="2.5"/><path d="M8.5 10.5V7.2a3.5 3.5 0 0 1 7 0v3.3"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M2.5 12h2M19.5 12h2M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.6A8 8 0 1 1 9.4 4.5a6.4 6.4 0 0 0 10.1 10.1Z"/></symbol>
+  <symbol id="i-sunrise" viewBox="0 0 24 24"><path d="M12 3v5M9 5.5 12 2.5l3 3M4.6 11.1l1.5 1.5M19.4 11.1l-1.5 1.5M2.5 18h2.5M19 18h2.5M2.5 21.5h19M16.5 18a4.5 4.5 0 0 0-9 0"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></symbol>
+  <symbol id="i-calok" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M9 15.2l2 2 4-4"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1 6L12 17l-5.35 2.85 1-6L3.3 9.6l6-.9Z"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 16.5V21M7 3.5h10V9a5 5 0 0 1-10 0ZM7 5.5H4.8a2.5 2.5 0 0 0 0 5H7M17 5.5h2.2a2.5 2.5 0 0 1 0 5H17"/></symbol>
+  <symbol id="i-ruler" viewBox="0 0 24 24"><path d="M3.5 16.5 16.5 3.5l4 4-13 13Z"/><path d="M8 12l2 2M11 9l2 2M14 6l2 2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.5-4.5"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.6-2.8 2.6M12 17h.01"/></symbol>
+  <symbol id="i-anchor" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.3"/><path d="M12 7.3v14M4.5 13H3a9 9 0 0 0 18 0h-1.5M8.5 10.5h7"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21.5V3.5M5 4h12.5l-2.5 4.5 2.5 4.5H5"/></symbol>
+  <symbol id="i-glass" viewBox="0 0 24 24"><path d="M5.5 3h13l-1.7 16.4A2 2 0 0 1 14.8 21H9.2a2 2 0 0 1-2-1.6Z"/><path d="M6.4 10.5c2-.8 3.7.8 5.6 0s3.6-.8 5.6 0"/></symbol>
+  <symbol id="i-bottle" viewBox="0 0 24 24"><path d="M10 2.5h4v3l1.8 2.6V19.5a2 2 0 0 1-2 2h-3.6a2 2 0 0 1-2-2V8.1L10 5.5Z"/><path d="M8.2 12.5h7.6"/></symbol>
+  <symbol id="i-jug" viewBox="0 0 24 24"><path d="M7.5 3h7l-.8 3.2c2.6 1.9 3.8 4.8 3.8 8.3v4.5a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-4.5c0-3.5 1.2-6.4 3.8-8.3Z"/><path d="M17 9.5c2.8 0 3.4 5.3.2 6M5.3 13h11.9"/></symbol>
+  <symbol id="i-bucket" viewBox="0 0 24 24"><path d="M4 8.5h16l-1.9 11.2a2 2 0 0 1-2 1.8H7.9a2 2 0 0 1-2-1.8Z"/><path d="M5.5 8.5C5.5 2.5 18.5 2.5 18.5 8.5"/></symbol>
+  <symbol id="i-waves" viewBox="0 0 24 24"><path d="M2.5 7.5q2.4-2 4.75 0t4.75 0 4.75 0 4.75 0M2.5 12.5q2.4-2 4.75 0t4.75 0 4.75 0 4.75 0M2.5 17.5q2.4-2 4.75 0t4.75 0 4.75 0 4.75 0"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 17.5l6-6 4 4 8-8M15 7.5h6v6"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2.2 5-5 2.2 2.2-5Z"/></symbol>
+  <symbol id="i-egg" viewBox="0 0 24 24"><path d="M12 2.8c3.6 0 6.6 6.2 6.6 10.8a6.6 6.6 0 0 1-13.2 0C5.4 9 8.4 2.8 12 2.8Z"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3.5 19.5h17M4 7.5l4.2 4.2L12 5l3.8 6.7L20 7.5l-1.6 9H5.6Z"/></symbol>
+  <symbol id="i-mount" viewBox="0 0 24 24"><path d="M2.5 20 9.5 8l4.2 7.2 2.6-4.2L21.5 20Z"/></symbol>
+  <symbol id="i-gem" viewBox="0 0 24 24"><path d="M6.5 3.5h11l3.5 5.5L12 20.5 3 9Z"/><path d="M3 9h18M12 20.5 8.7 9l2-5.5M12 20.5 15.3 9l-2-5.5"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 2.5l3.5 3.5L17 9.5M3.5 11V10a4 4 0 0 1 4-4h13M7 21.5 3.5 18 7 14.5M20.5 13v1a4 4 0 0 1-4 4h-13"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><path d="M10 2.5h4M12 13.5l3-3"/><circle cx="12" cy="13.5" r="8"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 12.6A2 2 0 0 0 9 21.5h6a2 2 0 0 0 2-1.9L18 7"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14.5 4 9.5l5-5"/><path d="M4 9.5h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  <symbol id="i-vib" viewBox="0 0 24 24"><rect x="8" y="3.5" width="8" height="17" rx="2.2"/><path d="M4.5 8.5v7M19.5 8.5v7M1.8 10.5v3M22.2 10.5v3"/></symbol>
+  <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M8.5 9.5a5 5 0 0 1 7 0L13 12.2M12 9.5"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6L19 12Z" fill="currentColor"/></symbol>
+  <symbol id="i-cup" viewBox="0 0 24 24"><path d="M4 9h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6Z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17M8.5 3c-.8 1.2.8 2.3 0 3.5M12.5 3c-.8 1.2.8 2.3 0 3.5"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M7.5 11.5V6a1.5 1.5 0 0 1 3 0v5M10.5 10V4.5a1.5 1.5 0 0 1 3 0V10M13.5 10V5.5a1.5 1.5 0 0 1 3 0v6M16.5 9.5a1.5 1.5 0 0 1 3 0V14a7.5 7.5 0 0 1-7.5 7.5h-.6a7 7 0 0 1-5.2-2.4l-2.7-3.4a1.6 1.6 0 0 1 2.4-2.1l1.6 1.5"/></symbol>
+  <symbol id="i-status" viewBox="0 0 72 14"><g fill="currentColor"><rect x="0" y="9" width="3" height="4" rx="1"/><rect x="5" y="6.5" width="3" height="6.5" rx="1"/><rect x="10" y="4" width="3" height="9" rx="1"/><rect x="15" y="1" width="3" height="12" rx="1"/><path d="M29.5 3.2a9.6 9.6 0 0 1 12.6 0l-1.4 1.5a7.6 7.6 0 0 0-9.8 0Zm2.6 2.8a5.6 5.6 0 0 1 7.4 0l-1.4 1.5a3.6 3.6 0 0 0-4.6 0Zm2.6 2.9a1.6 1.6 0 0 1 2.2 0l-1.1 1.4Z"/><rect x="47" y="1.5" width="22" height="11" rx="3.4" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".45"/><rect x="49" y="3.5" width="16" height="7" rx="1.8"/><path d="M70.3 5.2v3.6a1.9 1.9 0 0 0 0-3.6Z" opacity=".45"/></g></symbol>
+
+  <!-- Ілюстрації: чорне лінійне + один акцент. Чорнило й папір — з токенів, тож у темній темі лінії світлі. -->
+  <clipPath id="cl-jug"><path d="M200 92v26c-26 14-34 50-32 96 1 26 8 48 30 48h44c22 0 29-22 30-48 2-46-6-82-32-96V92Z"/></clipPath>
+  <symbol id="il-welcome" viewBox="0 0 320 300">
+    <path class="b" d="M58 160C52 92 118 46 182 56c66 10 108 62 98 128-10 66-72 98-136 90C86 266 62 222 58 160Z"/>
+    <path class="k" d="M66 218C64 190 58 168 50 150M66 218c2-26 10-46 24-62M66 218c0-30-2-58 4-84"/>
+    <path class="p" d="M50 150c-20-4-30-22-26-36 16 2 28 16 26 36Z"/><path class="k" d="M50 150 30 122"/>
+    <path class="p" d="M90 156c4-20 22-30 36-26-2 16-16 28-36 26Z"/><path class="k" d="M90 156l30-22"/>
+    <path class="p" d="M70 134c-8-18-2-38 10-46 8 14 4 34-10 46Z"/><path class="k" d="M70 134l8-40"/>
+    <path class="p" d="M38 216h56v10H38Z"/><path class="p" d="M42 226h48l-6 36H48Z"/>
+    <path class="p" d="M200 92v26c-26 14-34 50-32 96 1 26 8 48 30 48h44c22 0 29-22 30-48 2-46-6-82-32-96V92Z"/>
+    <g clip-path="url(#cl-jug)"><path class="w" d="M160 178c10-5 20 5 30 0s20-5 30 0 20 5 30 0 20-5 30 0V270H160Z"/></g>
+    <path class="k" d="M200 92v26c-26 14-34 50-32 96 1 26 8 48 30 48h44c22 0 29-22 30-48 2-46-6-82-32-96V92Z"/>
+    <path class="k" d="M258 136c30-6 38 40 12 54"/>
+    <rect class="p" x="194" y="86" width="52" height="9" rx="4.5"/>
+    <path class="p" d="M104 196h48l-5 66h-38Z"/>
+    <path class="w" d="M106 222c8-4 14 3 22 0s14-4 22 0l-3 40h-38Z"/>
+    <path class="k" d="M104 196h48l-5 66h-38Z"/><path class="k" d="M113 205l1.5 10"/>
+    <path class="w" d="M132 151c5 6 7 9 7 12a7 7 0 0 1-14 0c0-3 2-6 7-12Z"/>
+    <path class="w" d="M150 172c3.5 4 5 6 5 8.5a5 5 0 0 1-10 0c0-2.5 1.5-4.5 5-8.5Z"/>
+    <path class="k" d="M22 262h276"/>
+    <path class="s" d="M282 61q1.4 7.6 9 9-7.6 1.4-9 9-1.4-7.6-9-9 7.6-1.4 9-9Z"/>
+    <path class="s" d="M158 92q1 5 6 6-5 1-6 6-1-5-6-6 5-1 6-6Z"/>
+    <path class="s" d="M34 88q.8 4.2 5 5-4.2.8-5 5-.8-4.2-5-5 4.2-.8 5-5Z"/>
+  </symbol>
+
+  <symbol id="il-morning" viewBox="0 0 320 300">
+    <path class="b" d="M66 170c-6-62 44-110 104-106 62 4 96 56 90 116-6 58-56 90-110 84-48-6-80-40-84-94Z"/>
+    <circle class="p" cx="238" cy="78" r="22"/>
+    <path class="k" d="M268 78h8M259.2 99.2l5.7 5.7M238 108v8M208 78h-8M216.8 56.8l-5.7-5.7M238 48v-8M259.2 56.8l5.7-5.7"/>
+    <path class="p" d="M112 100h96l-10 160h-76Z"/>
+    <path class="dash" d="M122 182h76"/>
+    <path class="k" d="M127 116l3 42"/>
+    <path class="w" d="M160 50c6 7 8 11 8 14a8 8 0 0 1-16 0c0-3 2-7 8-14Z"/>
+    <path class="k" d="M56 260h208"/>
+    <path class="s" d="M84 92q1.2 6.4 7.5 7.5-6.3 1.1-7.5 7.5-1.2-6.4-7.5-7.5 6.3-1.1 7.5-7.5Z"/>
+    <path class="s" d="M250 168q.9 4.6 5.5 5.5-4.6.9-5.5 5.5-.9-4.6-5.5-5.5 4.6-.9 5.5-5.5Z"/>
+  </symbol>
+
+  <symbol id="il-bell" viewBox="0 0 320 300">
+    <path class="b" d="M64 150c0-60 50-104 110-100 58 4 92 52 88 110-4 60-52 94-108 90-54-4-90-40-90-100Z"/>
+    <path class="k" d="M88 106c-11 15-11 37 0 52M70 94c-17 23-17 53 0 76M232 106c11 15 11 37 0 52M250 94c17 23 17 53 0 76"/>
+    <circle class="p" cx="160" cy="58" r="7"/>
+    <path class="p" d="M146 190a14 14 0 0 0 28 0Z"/>
+    <path class="p" d="M160 64c-32 0-50 26-50 58v40l-16 26h132l-16-26v-40c0-32-18-58-50-58Z"/>
+    <path class="w" d="M160 106c10 12 14 19 14 25a14 14 0 0 1-28 0c0-6 4-13 14-25Z"/>
+    <path class="k" d="M126 130c0-14 6-26 18-32"/>
+    <path class="s" d="M244 52q1.3 7 8 8-6.7 1-8 8-1.3-7-8-8 6.7-1 8-8Z"/>
+    <path class="s" d="M88 214q.9 4.6 5.5 5.5-4.6.9-5.5 5.5-.9-4.6-5.5-5.5 4.6-.9 5.5-5.5Z"/>
+  </symbol>
+
+  <symbol id="il-clock" viewBox="0 0 320 300">
+    <path class="b" d="M60 164c-4-64 50-110 112-106 60 4 96 54 92 114-4 58-54 92-110 88-56-4-90-38-94-96Z"/>
+    <path class="k" d="M40 244h240"/>
+    <circle class="p" cx="262" cy="86" r="13"/>
+    <path class="k" d="M262 62v-6M262 116v-6M238 86h-6M292 86h-6M245 69l-4-4M279 69l4-4"/>
+    <path class="k" d="M108 208l-12 20M172 208l12 20"/>
+    <circle class="p" cx="100" cy="96" r="17"/><circle class="p" cx="180" cy="96" r="17"/>
+    <path class="k" d="M140 86V74M128 72h24"/>
+    <circle class="p" cx="140" cy="152" r="62"/>
+    <path class="k" d="M140 100v8M192 152h-8M140 204v-8M88 152h8"/>
+    <path class="k" d="M140 152v38M140 152l-7 24"/>
+    <circle class="s" cx="140" cy="152" r="4.5"/>
+    <path class="p" d="M206 186h38l-4.4 58h-29.2Z"/>
+    <path class="w" d="M207.6 206c6-3 11 2 17 0s11-3 17.8 0l-2.8 38h-29.2Z"/>
+    <path class="k" d="M206 186h38l-4.4 58h-29.2Z"/>
+    <path class="s" d="M84 46q1 5.2 6 6-5 1-6 6-1-5.2-6-6 5-1 6-6Z"/>
+  </symbol>
+
+  <clipPath id="cl-bust"><path d="M160 54a38 38 0 1 1 0 76 38 38 0 1 1 0-76ZM146 126h28v30h-28ZM84 270c0-70 30-118 76-118s76 48 76 118Z"/></clipPath>
+  <symbol id="il-bust" viewBox="0 0 320 300">
+    <path class="b" d="M54 168c-6-66 46-120 110-116 66 4 106 58 100 122-6 62-60 98-120 92-56-6-86-44-90-98Z"/>
+    <path class="p" d="M84 270c0-70 30-118 76-118s76 48 76 118Z"/>
+    <path class="p" d="M146 124h28v32h-28Z"/>
+    <circle class="p" cx="160" cy="92" r="38"/>
+    <g clip-path="url(#cl-bust)"><path class="w" d="M60 110c12-6 24 6 36 0s24-6 36 0 24 6 36 0 24-6 36 0 24 6 36 0 24-6 36 0V280H60Z"/></g>
+    <path class="k" d="M84 270c0-70 30-118 76-118s76 48 76 118M146 126v26M174 126v26"/>
+    <circle class="k" cx="160" cy="92" r="38"/>
+    <g class="k" style="--lw:1.8"><circle cx="142" cy="204" r="5"/><circle cx="180" cy="232" r="3.5"/><circle cx="168" cy="120" r="3"/><circle cx="196" cy="186" r="2.5"/></g>
+    <path class="k" d="M40 270h240"/>
+    <path class="s" d="M252 70q1.3 7 8 8-6.7 1-8 8-1.3-7-8-8 6.7-1 8-8Z"/>
+    <circle class="k" cx="80" cy="110" r="5"/><circle class="k" cx="248" cy="196" r="4"/>
+  </symbol>
+
+  <symbol id="il-ice" viewBox="0 0 200 200">
+    <circle class="b" cx="100" cy="104" r="80"/>
+    <path class="p" d="M52 72l48-24 48 24-48 24Z"/>
+    <path class="p" d="M52 72l48 24v64l-48-24Z"/>
+    <path class="p" d="M100 96l48-24v64l-48 24Z"/>
+    <path class="k" d="M76 100v28M64 107l24 14M64 121l24-14"/>
+    <path class="k" d="M114 103v38M126 97v38M138 91v38"/>
+    <ellipse class="w" cx="108" cy="172" rx="34" ry="5"/>
+    <path class="w" d="M150 142c4 5 6 8 6 10.5a6 6 0 0 1-12 0c0-2.5 2-5.5 6-10.5Z"/>
+    <path class="s" d="M160 40q1 5.2 6 6-5 1-6 6-1-5.2-6-6 5-1 6-6Z"/>
+  </symbol>
+
+  <symbol id="il-bolt" viewBox="0 0 200 200">
+    <circle class="b" cx="100" cy="104" r="80"/>
+    <circle class="p" cx="100" cy="100" r="56"/>
+    <path class="s" d="M108 54 70 112h28l-8 42 38-62h-28Z"/>
+    <path class="k" d="M30 70c-8 12-8 30 0 42M170 88c8 12 8 30 0 42"/>
+    <path class="s" d="M164 44q1 5.2 6 6-5 1-6 6-1-5.2-6-6 5-1 6-6Z"/>
+  </symbol>
+
+  <symbol id="il-phone" viewBox="0 0 320 300">
+    <path class="b" d="M62 160c-4-62 46-108 108-104 60 4 96 54 92 114-4 58-54 92-110 88-54-4-86-40-90-98Z"/>
+    <rect class="p" x="108" y="36" width="104" height="216" rx="20"/>
+    <path class="k" d="M146 50h28"/>
+    <rect class="p" x="122" y="78" width="76" height="30" rx="9"/><circle class="w" cx="136" cy="93" r="5"/><path class="k" d="M148 88h38M148 98h24"/>
+    <rect class="p" x="122" y="116" width="76" height="30" rx="9"/><circle class="w" cx="136" cy="131" r="5"/><path class="k" d="M148 126h38M148 136h24"/>
+    <rect class="p" x="122" y="154" width="76" height="30" rx="9"/><circle class="w" cx="136" cy="169" r="5"/><path class="k" d="M148 164h38M148 174h24"/>
+    <path class="k" d="M230 84h14l-14 16h14M252 58h10l-10 12h10M76 196h12l-12 14h12"/>
+    <path class="s" d="M70 76q1 5.2 6 6-5 1-6 6-1-5.2-6-6 5-1 6-6Z"/>
+  </symbol>
+</defs>
+</svg>
+
+<style>
+/* ---------- компоненти екранів ---------- */
+svg.i{width:24px;height:24px;flex:none}
+.dayline{display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:500;min-height:22px}
+.dayline svg{width:18px;height:18px;color:var(--text-secondary)}
+.q{display:flex;align-items:center;gap:14px;min-height:64px;padding:12px 0;border-bottom:1px solid var(--border)}
+.q:last-child{border-bottom:0}
+.q .t{flex:1;min-width:0;font-size:15px;font-weight:500;line-height:1.3}
+.q .t small{display:block;font-size:12px;font-weight:400;color:var(--text-secondary);margin-top:3px}
+.qc{width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--text-secondary);flex:none;display:flex;align-items:center;justify-content:center;transition:all .3s}
+.qc svg{width:15px;height:15px;opacity:0;stroke-width:2.2}
+.qc.ok{background:var(--surface-inverse);box-shadow:none;color:var(--text-on-inverse)}
+.qc.ok svg{opacity:1}
+.q.ok .t{color:var(--text-secondary)}
+.dots{display:inline-flex;gap:4px;vertical-align:middle}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--border)}
+.dots i.on{background:var(--text-primary)}
+.tag-inv{background:none;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor;opacity:.9}
+.surprise{padding:22px}
+.surprise.ok .sx{display:none}.surprise .sd{display:none}.surprise.ok .sd{display:block}
+.por{cursor:pointer}
+.por .del{display:none;font-size:14px;font-weight:600;color:var(--text-primary);height:36px;padding:0 14px;border-radius:18px;box-shadow:inset 0 0 0 1.5px var(--border)}
+.por.open .del{display:block}.por.open .v{display:none}
+.hint{font-size:12px;color:var(--text-secondary);margin:10px 4px 0}
+.ruler{height:64px;margin:20px -24px 0;cursor:pointer}
+.ruler line{stroke:var(--text-secondary);stroke-width:1.5;stroke-linecap:round}
+.ruler line.mid{stroke:var(--accent);stroke-width:3}
+.pager{display:flex;gap:6px}.pager i{width:6px;height:6px;border-radius:3px;background:var(--border)}.pager i.on{width:20px;background:var(--text-primary)}
+.big{font-size:80px;line-height:1}
+.lnk{color:var(--text-secondary);font-weight:600;font-size:15px;height:44px}
+/* ---------- головний: три варіанти замість склянки ----------
+   Скрізь та сама модель, що в застосунку: ціль частини доби — своя (670 / 660 / 670 мл), випите в ній — за часом
+   порцій, закрито — від 90 % (GoalBlock.reachedMl). «Ще N мл до 17:00» — це саме недобір до цих 90 %. */
+.evb{padding:18px 20px;display:flex;flex-direction:column;gap:18px}
+.evb .hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:-2px}
+.evr{display:grid;grid-template-columns:72px 1fr 66px;align-items:center;gap:12px}
+.evl b{display:block;font-size:15px;font-weight:600;line-height:1.25}
+.evl span{font-size:12px;color:var(--text-secondary)}
+.evr.fut .evl b{color:var(--text-secondary);font-weight:500}
+.evt{position:relative;height:10px;border-radius:5px;background:var(--accent-soft)}
+.evr.cur .evt{height:16px;border-radius:8px}
+.evt .f{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:inherit;background:var(--accent);transition:width .6s cubic-bezier(.22,1,.36,1)}
+.evt .gap{position:absolute;top:0;bottom:0;border:1.5px dashed var(--accent);border-radius:inherit;transition:left .6s cubic-bezier(.22,1,.36,1),width .6s cubic-bezier(.22,1,.36,1)}
+.evt .th{position:absolute;left:90%;top:-5px;bottom:-5px;width:2px;margin-left:-1px;border-radius:1px;background:var(--text-primary)}
+.evv{text-align:right;font-size:13px;color:var(--text-secondary);white-space:nowrap}
+.evv.ok,.evv.go{color:var(--text-primary);font-weight:600}
+.evv.go{font-size:15px}
+.strip text{font-size:11px;fill:var(--text-secondary)}
+.strip text.b{font-size:12px;font-weight:600;fill:var(--text-primary)}
+.strip text.now{font-weight:700;fill:var(--text-primary)}
+/* Стовпчик — обведення, вода — світла заливка й синя лінія рівня: суцільно сині стовпчики з'їдали б акцент екрана. */
+.strip .tr{fill:none;stroke:var(--border);stroke-width:1.5}.strip .fl{fill:var(--accent-soft)}.strip .lv{stroke:var(--accent);stroke-width:3}.strip .pd{fill:var(--accent)}
+.strip .nl{stroke:var(--text-primary);stroke-width:1.5;stroke-linecap:round}
+.strip .tl{stroke:var(--text-primary);stroke-width:1.5;stroke-dasharray:3 4}
+.dial{position:relative;width:320px;height:320px;margin:0 auto}
+.dial svg{position:absolute;inset:0}
+.dial .tr{fill:none;stroke:var(--accent-soft);stroke-width:16;stroke-linecap:round}
+.dial .fl{fill:none;stroke:var(--accent);stroke-width:16;stroke-linecap:round}
+.dial text{font-size:11px;fill:var(--text-secondary)}
+.dial .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.legend3{display:flex;justify-content:center;gap:18px;font-size:13px;color:var(--text-secondary)}
+.legend3 b{color:var(--text-primary);font-weight:600}
+/* Один тап: кожна кнопка одразу додає свою порцію. Звична — синя й ширша, решта — обведені другорядні:
+   на екрані й далі одна виділена дія. Звична — найчастіша за два тижні, тож від тапу кнопки не стрибають. */
+.tap1{display:grid;grid-template-columns:1fr 1.8fr 1fr 1fr;gap:8px}
+.tap1 button{height:56px;border-radius:28px;font-weight:600;font-size:15px;box-shadow:inset 0 0 0 1.5px var(--border);color:var(--text-primary);
+             display:flex;align-items:center;justify-content:center;gap:6px;transition:transform .12s}
+.tap1 button:active{transform:scale(.95)}
+.tap1 .main{background:var(--accent);color:var(--text-on-accent);box-shadow:none;font-size:16px}
+.tap1 .main svg{width:20px;height:20px}
+</style>
+
+<div class="top">
+  <div class="brand">WaterTracker · Графіт · синій <a class="xlink" href="Graphite.html">«Графіт» ↗</a><a class="xlink" href="Monochrome.html">«Монохромний мінімалізм» ↗</a></div>
+  <div class="ctl">Тема <div class="seg" data-ctl="theme"><button data-v="light" class="on">Світла</button><button data-v="dark">Темна</button><button data-v="system">Як у системі</button></div></div>
+  <div class="ctl">Шрифт <div class="seg" data-ctl="font"><button data-v="Manrope" class="on">Manrope</button><button data-v="Montserrat">Montserrat</button><button data-v="Onest">Onest</button></div></div>
+  <div class="ctl">Зерно <div class="seg" data-ctl="grain"><button data-v="on" class="on">Є</button><button data-v="off">Немає</button></div></div>
+  <nav class="toc"><a href="#map">Карта</a><a href="#ds">Дизайн-система</a><a href="#onboarding">Перший запуск</a><a href="#today">Сьогодні</a><a href="#progress">Прогрес</a><a href="#stats">Статистика</a><a href="#learn">Знання</a><a href="#settings">Налаштування й вікна</a><a href="#widgets">Віджети</a></nav>
+</div>
+
+<div class="hero">
+  <h1>Графіт · синій</h1>
+  <p>«Графіт» із синьою водою й легшою фактурою — рекомендований варіант. <b>Синій каже «вода»</b>, фактура — що саме: <b>штрих</b> — обʼєм води, <b>растр</b> — ціль і тло, <b>чорнило</b> — дія й «закрито». Усе, що не вода (рівень, XP, тумблери, «сьогодні»), — чорнилом. Синього на екрані небагато, і головна дія знову одна.</p>
+  <p>Що пом'якшено порівняно з «Графітом» (посилання вгорі): <b>зерно</b> вдвічі слабше, у темній темі ледь помітне; <b>штрих</b> — лише там, де йому є місце (склянки, стовпчики, ілюстрації, клітинки), а смуги рівномірності й календаря — суцільні сині; <b>моноширинний</b> — лише надрядки й підписи осей. Структура й поведінка — ті самі.</p>
+</div>
+
+<!-- ============================ КАРТА ============================ -->
+<section id="map">
+  <h2>Карта застосунку</h2>
+  <p class="lead">Що куди переїхало. Кожна вкладка — одна тема; вікна з одним рішенням відкриваються на весь екран.</p>
+  <div class="map">
+    <div><h3><i i="drop"></i>Сьогодні</h3><ul>
+      <li><b>Циферблат доби</b> замість кільця норми: три дуги — ранок, день, вечір; крапка — зараз; у центрі — скільки ще й до котрої години</li>
+      <li><b>Чипи порцій і одна кнопка</b> замість чотирьох кнопок: обрана порція запам'ятовується, кнопка додає її</li>
+      <li>«Інше» й ранкова «Склянка» — <b>окремі екрани</b>, не шторки</li>
+      <li>Несподіване, завдання й порції дня — нижче, під прокруткою</li>
+      <li>Серія — пігулка в шапці, налаштування — шестерня поруч</li></ul></div>
+    <div><h3><i i="chart"></i>Статистика</h3><ul>
+      <li>Огляд: тиждень · місяць · рік, обʼєм по днях, рівномірність</li>
+      <li><b>Календар</b> переїхав сюди зі шторки головного; кожен день — маленьке кільце</li>
+      <li>Звіти — рядки з мініатюрою, відкриваються історією</li>
+      <li>«Коли ти пʼєш» — чотири щільності: порожньо, растр, штрих, суцільне</li></ul></div>
+    <div><h3><i i="medal"></i>Прогрес</h3><ul>
+      <li>Рівень і XP — <b>інверсна картка</b> нагорі, буст — на ній же</li>
+      <li>Серія, шлях рівнів, призи й досягнення — по рядку, кожен веде на свій екран</li>
+      <li>Досягнення й призи — <b>лінійні значки</b> замість емодзі</li>
+      <li>Відкриття «Хвиля» — на весь екран, як і було</li></ul></div>
+    <div><h3><i i="book"></i>Знання</h3><ul>
+      <li>Вкладка замість кнопки-книжки в шапці</li>
+      <li>Обкладинка-ілюстрація нової історії й полиці-чипи</li>
+      <li>Історії — ті самі слайди з тапом, ілюстрація на пів екрана</li>
+      <li>Вікторина — картка, що перевертається</li></ul></div>
+    <div class="wide">
+      <div><h3><i i="gear"></i>Налаштування й вікна</h3><ul>
+        <li>Налаштування — шестерня на «Сьогодні»; «Сповіщення» й «Кнопки порцій» — з них</li>
+        <li>Вікна з одним рішенням — на весь екран: дозвіл на сповіщення, «Графік дня», «Нагадувань забагато?», відкриття досягнення</li></ul></div>
+      <div><h3><i i="x"></i>Що свідомо прибрано</h3><ul>
+        <li>Емодзі — кольорові іконки: замість них лінійні значки однієї товщини</li>
+        <li>Градієнти, помаранчевий серії й бусту, зелений «виконано» — його місце займає галочка чорнилом. Синій лишився тільки воді</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ ДИЗАЙН-СИСТЕМА ============================ -->
+<section id="ds">
+  <h2>Дизайн-система</h2>
+  <p class="lead">Усі значення — у токенах: сірі й один синій — колір води; кадри нижче посилаються лише на них. <b>Колір і фактура працюють разом:</b> синій каже «вода», фактура — що саме. Надрядки й підписи осей — IBM Plex Mono (кирилиця є). <b>Шрифт:</b> Poppins і DM Sans не мають кирилиці (перевірено на Google Fonts), Gilroy платний — тому Manrope, а перемикач угорі показує ще Montserrat і Onest.</p>
+  <div class="ds">
+    <div><h4>Кольори · світла і темна</h4>
+      <div class="sw">
+        <div class="theme-light" style="background:var(--bg)"><div class="t">Світла</div><div data-swatches></div></div>
+        <div class="theme-dark" style="background:var(--bg)"><div class="t">Темна</div><div data-swatches></div></div>
+      </div>
+      <div class="sp16"></div>
+      <h4>Контраст тексту (AA ≥ 4,5)</h4>
+      <div data-contrast class="c12" style="line-height:1.9"></div>
+    </div>
+    <div><h4>Типографіка</h4>
+      <div class="typo">
+        <div class="num" style="font-size:64px;line-height:1">1 250</div>
+        <div class="h1">Сьогодні</div>
+        <div class="h2">Завдання</div>
+        <div class="h3">Норма до 21:00</div>
+        <div class="body">Основний текст — 14, звичайний, вторинного кольору. Заголовки — 1–3 слова.</div>
+        <div class="c12">Підпис — 12</div>
+        <div class="over">Надрядок · 12, розрядка</div>
+      </div>
+    </div>
+    <div><h4>Компоненти</h4>
+      <div class="comp">
+        <button class="btn b-acc"><i i="plus"></i>Додати 250 мл</button>
+        <button class="btn b-dark">Головна дія без води</button>
+        <button class="fab"><i i="arrow"></i></button><button class="ib lg"><i i="minus"></i></button><button class="ib"><i i="gear"></i></button>
+        <div class="chips" style="margin:0;padding:0"><button class="chip on">Тиждень</button><button class="chip">Місяць</button><button class="chip">Рік</button></div>
+        <span class="tg on"></span><span class="tg"></span><span class="tag">+15 XP</span><span class="pillo"><i i="drop"></i>12</span>
+        <div class="bar" style="width:100%"><i style="width:62%"></i></div>
+      </div>
+      <div class="sp24"></div><h4>Іконки · 1,5 pt</h4>
+      <div class="icons"><i i="drop"></i><i i="chart"></i><i i="medal"></i><i i="book"></i><i i="gear"></i><i i="bell"></i><i i="clock"></i><i i="snow"></i><i i="zap"></i><i i="gift"></i><i i="target"></i><i i="calok"></i><i i="jug"></i><i i="sunrise"></i><i i="moon"></i><i i="lock"></i></div>
+    </div>
+    <div class="texcard"><h4>Фактури · що означають</h4>
+      <div class="texs">
+        <div><i style="background:var(--hatch);box-shadow:inset 0 0 0 1.4px var(--water)"></i><b>Штрих</b><span>обʼєм води: склянки, стовпчики, ілюстрації</span></div>
+        <div><i style="background:var(--water)"></i><b>Синій</b><span>вода, де штриху тісно: смуги, кнопка порції</span></div>
+        <div><i style="background:var(--dots),var(--wdots) 2.5px 2.5px/5px 5px"></i><b>Растр</b><span>ціль, тло; під водою — синій</span></div>
+        <div><i style="background:var(--ink)"></i><b>Чорнило</b><span>дія, «закрито», сьогодні</span></div>
+        <div><i class="tk"></i><b>Риски</b><span>шкала часу на циферблаті</span></div>
+        <div><i class="gr"></i><b>Зерно</b><span>папір під усім</span></div>
+      </div>
+</div>
+  </div>
+</section>
+
+<!-- ============================ ПЕРШИЙ ЗАПУСК ============================ -->
+<section id="onboarding">
+  <h2>Перший запуск</h2>
+  <p class="lead">Ті самі кроки онбордингу — одне питання на екран. Ілюстрація — лише на вітанні й на вікні з рішенням; на кроках головне — велике число. «Далі» — темна кругла кнопка зі стрілкою, як у стилі.</p>
+  <div class="row">
+    <div class="fw"><div class="cap">Вітання <span>40 % висоти — ілюстрація</span></div>
+      <div class="frame"><div class="sb" data-time="9:41"></div>
+        <div class="fixed">
+          <div class="rsb" style="height:44px"><span></span><button class="lnk">Пропустити</button></div>
+          <div style="margin:8px -10px 0"><svg class="ill" viewBox="0 0 320 300"><use href="#il-welcome"/></svg></div>
+          <div class="grow"></div>
+          <div class="h1x">Вода<br>щодня</div>
+          <p class="body" style="margin-top:14px;max-width:300px">Норма під тебе, нагадування без спаму й маленькі свята за звичку.</p>
+          <div class="sp32"></div>
+          <div class="rsb"><span class="c12">10 коротких питань · ~1 хв</span><button class="fab" aria-label="Почати"><i i="arrow"></i></button></div>
+        </div>
+      </div>
+      <p class="note">Замість персонажа-сцени — натюрморт: глечик, склянка, рослина. Вода — синім штрихом, пляма під ним — синім растром.</p>
+    </div>
+
+    <div class="fw"><div class="cap">Крок «Вага» <span>одне питання</span></div>
+      <div class="frame"><div class="sb" data-time="9:41"></div>
+        <div class="fixed">
+          <div class="nav"><button class="ib" aria-label="Назад"><i i="back"></i></button><span class="c12">Крок 4 з 10</span><button class="lnk">Пропустити</button></div>
+          <div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="sp32"></div>
+          <div class="h1">Твоя вага</div>
+          <p class="body" style="margin-top:12px">Від неї залежить норма. Більше ніде не використовується.</p>
+          <div class="grow"></div>
+          <div class="center"><span class="num big" data-weight>68</span><span class="h2" style="color:var(--text-secondary)"> кг</span></div>
+          <svg class="ruler" data-ruler viewBox="0 0 402 64" preserveAspectRatio="none"></svg>
+          <p class="c12 center">Тапни лінійку ліворуч чи праворуч</p>
+          <div class="grow"></div>
+          <div class="rsb"><span class="c12">Одиниці — у налаштуваннях</span><button class="fab" aria-label="Далі"><i i="arrow"></i></button></div>
+        </div>
+      </div>
+      <p class="note">Лінійка замість степера: число — героїня екрана, довга чорна риска — поточне значення.</p>
+    </div>
+
+    <div class="fw"><div class="cap">Крок «Норма» <span>результат розрахунку</span></div>
+      <div class="frame"><div class="sb" data-time="9:42"></div>
+        <div class="fixed">
+          <div class="nav"><button class="ib" aria-label="Назад"><i i="back"></i></button><span class="c12">Крок 6 з 10</span><span style="width:40px"></span></div>
+          <div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
+          <div class="sp32"></div>
+          <div class="h1">Твоя норма</div>
+          <p class="body" style="margin-top:12px">1 900 мл за вагу й 200 мл за активність. Поправити можна будь-коли.</p>
+          <div class="grow"></div>
+          <div class="rsb" style="padding:0 4px">
+            <button class="ib lg" data-norm="-50" aria-label="Менше на 50 мл"><i i="minus"></i></button>
+            <div class="center"><div class="num big" data-normv>2 100</div><div class="body" style="margin-top:6px">мл на день</div></div>
+            <button class="ib lg" data-norm="50" aria-label="Більше на 50 мл"><i i="plus"></i></button>
+          </div>
+          <p class="c12 center" style="margin-top:20px" data-normnote>Точно за розрахунком</p>
+          <div class="grow"></div>
+          <div class="rsb"><span class="c12">Крок ±50 мл</span><button class="fab" aria-label="Далі"><i i="arrow"></i></button></div>
+        </div>
+      </div>
+      <p class="note">Розклад норми — одним реченням замість таблиці; поправка — дві обведені кнопки.</p>
+    </div>
+
+    <div class="fw"><div class="cap">Нагадування <span>вікно-рішення</span></div>
+      <div class="frame"><div class="sb" data-time="9:43"></div>
+        <div class="fixed">
+          <div class="rsb" style="height:44px"><span class="c12">Крок 10 з 10</span></div>
+          <div style="margin:8px -10px 0"><svg class="ill" viewBox="0 0 320 300"><use href="#il-bell"/></svg></div>
+          <div class="grow"></div>
+          <div class="h1x">Нагадати<br>про воду?</div>
+          <p class="body" style="margin-top:14px">Лише коли відстаєш від свого темпу — і ніколи після відбою.</p>
+          <div class="sp32"></div>
+          <button class="btn b-dark">Так, нагадувати</button>
+          <button class="btn b-link">Не зараз</button>
+        </div>
+      </div>
+      <p class="note">Темна пігулка — головна дія, що не стосується води. Синя з подвійною рамкою, як гравірована, — лише для порцій.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ СЬОГОДНІ ============================ -->
+<section id="today">
+  <h2>Сьогодні</h2>
+  <p class="lead">На першому екрані — циферблат доби: скільки випито, як розподілено по ранку, дню й вечору і скільки ще треба до межі поточної частини. <b>Додавання — два способи поруч:</b> «обрати обʼєм і додати» (два тапи для незвичної порції) і «один тап» (кожен обʼєм — своя кнопка). Відкинуті варіанти A і B — у кінці ряду. <b>Спробуй</b> додати воду в обох — заповнюється дуга, оновлюються завдання нижче, з'являється тост «Скасувати».</p>
+  <div class="row">
+    <div class="fw"><div class="cap">Ранок <span>порожній стан</span></div>
+      <div class="frame"><div class="sb" data-time="07:42"></div>
+        <div class="scr">
+          <div class="rsb" style="height:44px"><span class="c12">Нд, 29 листопада</span><div class="rc"><button class="pillo" aria-label="Серія 12 днів"><i i="drop"></i>12</button><button class="ib" aria-label="Налаштування"><i i="gear"></i></button></div></div>
+          <div style="margin:8px -12px 0"><svg class="ill" viewBox="0 0 320 300"><use href="#il-morning"/></svg></div>
+          <div class="h1">Доброго ранку</div>
+          <p class="body" style="margin-top:10px">Склянка після сну — найпростіший старт. 250 мл закриють третину ранку.</p>
+          <div class="sp24"></div>
+          <div class="chips c" data-chips><button class="chip">200</button><button class="chip on">250</button><button class="chip">500</button><button class="chip">Інше</button></div>
+          <div class="sp12"></div>
+          <button class="btn b-acc"><i i="plus"></i>Додати 250 мл</button>
+        </div>
+        <nav class="tabbar" data-tab="today"></nav>
+      </div>
+      <p class="note">Порожній стан — ілюстрація на пів екрана й одна пропозиція замість «0 %».</p>
+    </div>
+
+    <div class="fw"><div class="cap">День · обрати й додати <span>два тапи · інтерактивно</span></div>
+      <div class="frame" data-home="dial"><div class="sb" data-time="14:10"></div>
+        <div class="scr">
+          <div class="rsb" style="height:44px"><span class="c12">Нд, 29 листопада</span><div class="rc"><button class="pillo" aria-label="Серія 12 днів"><i i="drop"></i>12</button><button class="ib" aria-label="Налаштування"><i i="gear"></i></button></div></div>
+          <div class="sp8"></div>
+          <div data-numblock><div class="rc" style="align-items:baseline;gap:8px"><span class="num" data-ml style="font-size:56px;line-height:1">1 000</span><span class="h2" style="color:var(--text-secondary)">мл</span></div>
+          <div class="body" data-of style="margin-top:6px">із 2 000 · 50 %</div><div class="sp24"></div></div>
+          <div data-hero></div>
+          <div class="sp24"></div>
+          <div data-addzone>
+          <div class="chips c" data-chips><button class="chip">200</button><button class="chip on">250</button><button class="chip">500</button><button class="chip" data-other>Інше</button></div>
+          <div class="sp12"></div>
+          <button class="btn b-acc" data-add><i i="plus"></i><span>Додати 250 мл</span></button>
+          </div>
+
+          <div class="below">
+            <div class="sp32"></div>
+            <div class="inv surprise" data-surprise>
+              <div class="rsb"><span class="over">Несподіване</span><span class="rc num sx" style="font-size:15px;gap:6px"><i i="timer" style="width:18px;height:18px"></i>до 14:40</span><span class="rc sd" style="font-size:14px;font-weight:600;gap:6px">Виконано</span></div>
+              <div class="h2" style="margin-top:12px">Склянка зараз</div>
+              <div class="body sx" style="margin-top:4px">Будь-яка порція за пів години</div>
+              <div class="body sd" style="margin-top:4px">Подвійний XP — у призах</div>
+              <div class="rc" style="margin-top:16px;gap:8px"><span class="tag tag-inv">+25 XP</span><span class="tag tag-inv"><i i="zap"></i>Подвійний XP</span></div>
+            </div>
+            <div class="sp32"></div>
+            <div class="rsb"><div class="h2">Завдання</div><span class="c12" data-qcount>1 з 3</span></div>
+            <div class="sp12"></div>
+            <div class="group">
+              <div class="q" data-q="goal"><span class="qc"><i i="check"></i></span><div class="t">Норма до 21:00<small data-qs>1 000 / 2 000 мл</small></div><span class="tag">+30 XP</span></div>
+              <div class="q" data-q="glasses"><span class="qc"><i i="check"></i></span><div class="t">4 склянки до 18:00<small data-qs>3 / 4</small></div><span class="tag">+15 XP</span></div>
+              <div class="q ok"><span class="qc ok"><i i="check"></i></span><div class="t">Склянка після підйому<small>о 08:10</small></div><span class="tag">+10 XP</span></div>
+            </div>
+            <div class="sp24"></div>
+            <div class="rsb"><div class="h2">Цього тижня</div><span class="c12">останній день</span></div>
+            <div class="sp12"></div>
+            <div class="group">
+              <div class="q" data-q="week"><span class="qc"><i i="check"></i></span><div class="t">Норма 5 днів<small><span class="dots" data-wdots><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span>&nbsp; <span data-qs>4 / 5</span></small></div><span class="tag">+60 XP</span></div>
+            </div>
+            <div class="sp32"></div>
+            <div class="rsb"><div class="h2">Порції</div><span class="c12" data-pcount>3</span></div>
+            <div class="sp12"></div>
+            <div class="group" data-portions></div>
+            <p class="hint">Тапни порцію, щоб видалити</p>
+          </div>
+        </div>
+        <div class="toast inv" data-toast><span data-tt>Додано 250 мл</span><button data-undo>Скасувати</button></div>
+        <nav class="tabbar" data-tab="today"></nav>
+      </div>
+      <p class="note"><b>Доба — шкала з рисок</b> від підйому до відбою, три дуги — ранок, день і вечір, крапка — зараз. Довгі сині риски — скільки випито в цій частині; в центрі — загальний обʼєм і скільки ще до межі поточної частини. Рішення від 29.11.2026: з трьох варіантів обрано цей.</p>
+    </div>
+
+    <div class="fw"><div class="cap">День · один тап <span>для порівняння · інтерактивно</span></div>
+      <div class="frame" data-home="dial" data-onetap></div>
+      <p class="note"><b>Кожна кнопка одразу додає порцію.</b> Звична (найчастіша за два тижні) — синя, з подвійною рамкою й ширша, решта — обведені: виділена дія на екрані так само одна. Помилковий тап знімає тост «Скасувати». Ряд нижчий за чипи з кнопкою — несподіване завдання видно повніше.</p>
+    </div>
+
+    <div class="fw"><div class="cap">День, нижче <span>завдання й порції</span></div>
+      <div class="frame" data-home="dial" data-scrolled></div>
+      <p class="note">Несподіване — <b>інверсна картка</b>: єдиний контрастний блок на екрані, бо воно з таймером. Виконані завдання лишаються з галочкою, без зеленого.</p>
+    </div>
+
+    <div class="fw"><div class="cap">Інший обʼєм <span>замість шторки</span></div>
+      <div class="frame" data-custom><div class="sb" data-time="14:12"></div>
+        <div class="fixed">
+          <div class="nav"><button class="ib" aria-label="Закрити"><i i="x"></i></button></div>
+          <div class="h1">Скільки?</div>
+          <p class="body" style="margin-top:10px">Тапни число — введеш точний обʼєм.</p>
+          <div class="grow"></div>
+          <div class="vessel" data-mini></div>
+          <div class="sp24"></div>
+          <div class="rsb" style="padding:0 4px">
+            <button class="ib lg" data-step="-50" aria-label="Менше"><i i="minus"></i></button>
+            <div class="center"><div class="num big" data-cv>350</div><div class="body" style="margin-top:6px">мл</div></div>
+            <button class="ib lg" data-step="50" aria-label="Більше"><i i="plus"></i></button>
+          </div>
+          <div class="grow"></div>
+          <div class="chips c" data-cchips><button class="chip">300</button><button class="chip on">350</button><button class="chip">500</button><button class="chip">750</button></div>
+          <div class="sp16"></div>
+          <button class="btn b-acc" data-cadd><i i="plus"></i><span>Додати 350 мл</span></button>
+        </div>
+      </div>
+      <p class="note">Чипи — твої часті обʼєми з історії. Склянка на 500 мл показує обʼєм наочно.</p>
+    </div>
+
+    <div class="fw"><div class="cap">Ранкова склянка <span>зі сповіщення</span></div>
+      <div class="frame" data-glass><div class="sb" data-time="07:31"></div>
+        <div class="fixed">
+          <div class="nav"><button class="ib" aria-label="Закрити"><i i="x"></i></button></div>
+          <div class="over">Ранкова склянка</div>
+          <div class="h1" style="margin-top:10px">Доброго ранку</div>
+          <p class="body" style="margin-top:10px">Склянка води після сну — найпростіший старт дня.</p>
+          <div class="grow"></div>
+          <div class="vessel" data-gv style="cursor:pointer"></div>
+          <p class="c12 center" style="margin-top:14px">Моя склянка: 300 мл · <u>змінити</u></p>
+          <div class="grow"></div>
+          <div class="chips c" data-gchips><button class="chip" data-f=".25">¼</button><button class="chip" data-f=".5">½</button><button class="chip" data-f=".75">¾</button><button class="chip on" data-f="1">Уся</button></div>
+          <div class="sp16"></div>
+          <button class="btn b-acc" data-gadd><i i="plus"></i><span>Записати 300 мл</span></button>
+        </div>
+      </div>
+      <p class="note">Скільки з неї випито — чипом або тапом по склянці. Розмір склянки питаємо один раз.</p>
+    </div>
+
+    <div class="fw"><div class="cap">Варіант A «Три смуги» <span>не обрано</span></div>
+      <div class="frame" data-home="bars"></div>
+      <p class="note">Рівномірність як головний блок: пунктир — недобір до 90 %, риска — межа «закрито». Найкомпактніший — лишився в «Статистиці».</p>
+    </div>
+
+    <div class="fw"><div class="cap">Варіант B «Стрічка доби» <span>не обрано</span></div>
+      <div class="frame" data-home="strip"></div>
+      <p class="note"><b>Час — по горизонталі</b>, від підйому до відбою. «До 17:00» — буквально правий край стовпчика, лінія «зараз» показує, скільки часу лишилось, висота — скільки води. Крапки внизу — порції.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{display:flex;flex-direction:column;gap:14px;padding:18px}
+.tile .rsb .num{font-size:24px}
+.bdg{width:72px;height:72px;border-radius:50%;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;position:relative;flex:none;color:var(--text-primary)}
+.bdg svg.i{width:30px;height:30px;stroke-width:1.3}
+.bdg.l{background:none;box-shadow:inset 0 0 0 1.5px var(--border);color:var(--text-secondary)}
+.bdg.s{background:none;box-shadow:inset 0 0 0 1.5px var(--border);color:var(--text-secondary)}
+.bdg .ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linecap:round}
+.agrid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px 8px}
+.at{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;cursor:pointer}
+.at .h{font-size:13px;font-weight:600;line-height:1.25}
+.at .c12{margin-top:-6px}
+.road{margin-top:8px}
+.rn{display:flex;gap:16px;align-items:flex-start;position:relative;padding-bottom:20px}
+.rn::before{content:"";position:absolute;left:21px;top:46px;bottom:2px;width:2px;border-radius:1px;background:var(--border)}
+.rn.done::before{background:var(--text-primary)}
+.rn:last-child::before{display:none}
+.rn .dot{width:44px;height:44px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;
+         box-shadow:inset 0 0 0 1.5px var(--border);background:var(--bg);color:var(--text-secondary)}
+.rn.done .dot{background:var(--surface-inverse);color:var(--text-on-inverse);box-shadow:none}
+.rn.cur .dot{box-shadow:inset 0 0 0 2.5px var(--accent);color:var(--text-primary)}
+.rn .t{flex:1;padding-top:11px;font-size:15px;font-weight:500}
+.rn .t small{display:block;font-size:12px;font-weight:400;color:var(--text-secondary);margin-top:3px}
+.rn .t svg.i{width:16px;height:16px;display:inline-block;vertical-align:-3px;margin-right:4px}
+.choose{margin-top:12px;background:var(--surface);border-radius:20px;padding:14px}
+.prz{display:flex;align-items:center;gap:16px;padding:18px}
+.prz .t{flex:1}
+.prz.off{opacity:.5}
+/* Вода піднімається до значка: хвиля йде за ним, а текст — повністю у воді, лінія його не перетинає. */
+.cel-water{position:absolute;left:0;right:0;bottom:0;height:500px;overflow:hidden}
+.cel-water svg{position:absolute;left:0;top:0;width:804px;height:520px;animation:drift2 9s linear infinite}
+@keyframes drift2{to{transform:translateX(-402px)}}
+.bob{animation:bob 4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
+.ev{display:grid;grid-template-columns:56px 1fr auto;gap:10px 12px;align-items:center;font-size:14px}
+.ev .bar{height:8px;border-radius:4px}
+.ev .bar i{border-radius:4px}
+.ev .v{font-size:12px;color:var(--text-secondary);text-align:right;min-width:76px}
+.ev .v.ok{color:var(--text-primary);font-weight:600}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:8px 0;justify-items:center}
+.cal .wd{font-size:12px;color:var(--text-secondary);padding-bottom:4px}
+.dc{width:42px;height:42px;position:relative;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;border-radius:50%;cursor:pointer}
+.dc svg.r{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);fill:none}
+.dc svg.r .tr{stroke:var(--border);stroke-width:2.5}
+.dc svg.r .ac{stroke:var(--accent);stroke-width:2.5;stroke-linecap:round}
+/* Закритий день — лише заливка: 20 синіх кілець поспіль давали забагато акценту. */
+.dc.met{background:var(--accent-soft)}
+.dc.met svg.r{display:none}
+.dc.fut{color:var(--text-secondary);font-weight:500}
+.dc.today{background:var(--surface-inverse);color:var(--text-on-inverse)}
+.dc.sel{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--text-primary)}
+.dc svg.i{width:16px;height:16px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--text-secondary)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--border)}
+.legend i.m{background:var(--accent-soft);box-shadow:none}
+.legend i.p{box-shadow:inset 0 0 0 2px var(--accent);clip-path:polygon(50% 0,100% 0,100% 100%,50% 100%);}
+.hm{display:grid;grid-template-columns:28px repeat(6,1fr);gap:5px;align-items:center}
+.hm i{height:26px;border-radius:7px;background:var(--border)}
+.hm i.l1{background:var(--accent-soft)}
+.hm i.l2{background:var(--accent);opacity:.45}
+.hm i.l3{background:var(--accent)}
+.hm span{font-size:11px;color:var(--text-secondary)}
+.chart text{font-size:11px;fill:var(--text-secondary)}
+.chart text.on{fill:var(--text-primary);font-weight:700}
+.chart .gl{stroke:var(--text-primary);stroke-width:1.2;stroke-dasharray:3 5}
+.chart .b0{fill:var(--accent-soft)}.chart .b1{fill:var(--accent)}
+</style>
+
+<!-- ============================ ПРОГРЕС ============================ -->
+<section id="progress">
+  <h2>Прогрес</h2>
+  <p class="lead">Гра — окрема вкладка, а не продовження головного. Нагорі один контрастний блок — рівень; далі по рядку на кожну механіку. Значки досягнень і призів — лінійні, прогрес — чорна дуга.</p>
+  <div class="row">
+    <div class="fw"><div class="cap">Прогрес <span>вкладка</span></div>
+      <div class="frame"><div class="sb" data-time="14:10"></div>
+        <div class="scr">
+          <div class="rsb" style="height:44px"><div class="h1">Прогрес</div></div>
+          <div class="sp16"></div>
+          <div class="inv lvl" style="padding:24px">
+            <div class="rsb"><span class="over">Рівень</span><span class="tag tag-inv"><i i="zap"></i>×2 до 00:00</span></div>
+            <div class="num" style="font-size:80px;line-height:1;margin-top:6px">7</div>
+            <div class="sp16"></div>
+            <div class="bar"><i style="width:68%"></i></div>
+            <div class="rsb c12" style="margin-top:10px"><span>340 / 500 XP</span><span>до 8-го — 160</span></div>
+          </div>
+          <div class="sp16"></div>
+          <div class="group">
+            <div class="li"><div class="circ"><i i="drop"></i></div><div class="t">12 днів поспіль<small>Рекорд — 21 · календар</small></div><i i="chev" class="ch"></i></div>
+            <div class="li"><div class="circ"><i i="flag"></i></div><div class="t">Шлях рівнів<small>8-й — заморозка серії</small></div><span class="tag">чекає 1</span><i i="chev" class="ch"></i></div>
+          </div>
+          <div class="sp32"></div>
+          <div class="rsb"><div class="h2">Призи</div><span class="c12">Усі</span></div>
+          <div class="sp12"></div>
+          <div class="tiles">
+            <div class="card tile"><div class="rsb"><div class="thumb"><i i="snow"></i></div><span class="num">×2</span></div><div class="h3">Заморозка</div></div>
+            <div class="card tile"><div class="rsb"><div class="thumb"><i i="zap"></i></div><span class="num">×1</span></div><div class="h3">Подвійний XP</div></div>
+          </div>
+          <div class="sp32"></div>
+          <div class="rsb"><div class="h2">Досягнення</div><span class="c12">23 з 102</span></div>
+          <div class="sp16"></div>
+          <div class="rsb">
+            <div class="bdg"><i i="calok"></i></div><div class="bdg"><i i="jug"></i></div><div class="bdg"><i i="target"></i></div>
+            <div class="bdg l"><svg class="ring" viewBox="0 0 72 72"><circle cx="36" cy="36" r="34.5" pathLength="100" stroke-dasharray="86 100"/></svg><i i="mount"></i></div>
+          </div>
+        </div>
+        <nav class="tabbar" data-tab="progress"></nav>
+      </div>
+      <p class="note">Буст «×2» живе на картці рівня — там, де видно, що він множить. Останній значок — найближче досягнення з прогресом.</p>
+    </div>
+
+    <div class="fw"><div class="cap">Шлях рівнів <span>«Драбина»</span></div>
+      <div class="frame"><div class="sb" data-time="14:11"></div>
+        <div class="scr">
+          <div class="nav"><button class="ib" aria-label="Назад"><i i="back"></i></button></div>
+          <div class="h1">Шлях рівнів</div>
+          <p class="body" style="margin-top:10px">До 10-го приз — через рівень, далі — на кожному.</p>
+          <div class="sp24"></div>
+          <div class="road">
+            <div class="rn done"><span class="dot">4</span><div class="t">Обрано: подвійний XP<small>12 листопада</small></div></div>
+            <div class="rn done"><span class="dot">5</span><div class="t" style="color:var(--text-secondary)">Без призу</div></div>
+            <div class="rn done"><span class="dot">6</span><div class="t"><div class="rsb"><span>Обери приз</span><button class="chip sm on" style="height:32px">Забрати</button></div>
+              <div class="chips" style="margin:12px 0 0;padding:0;gap:8px" data-choice><button class="chip sm on"><i i="snow" style="width:16px;height:16px;margin-right:6px"></i>Заморозка</button><button class="chip sm"><i i="zap" style="width:16px;height:16px;margin-right:6px"></i>Подвійний XP</button></div>
+              <small data-choicecap>Пропущений день не обірве серію</small></div></div>
+            <div class="rn cur"><span class="dot">7</span><div class="t">Ти тут<small>340 / 500 XP</small><div class="bar" style="margin-top:10px"><i style="width:68%"></i></div></div></div>
+            <div class="rn"><span class="dot">8</span><div class="t"><i i="snow"></i>Заморозка серії</div></div>
+            <div class="rn"><span class="dot">9</span><div class="t" style="color:var(--text-secondary)">Без призу</div></div>
+            <div class="rn"><span class="dot">10</span><div class="t"><i i="gift"></i>Скриня<small>Таємний приз — відкриєш сам</small></div></div>
+            <div class="rn"><span class="dot">11</span><div class="t"><i i="zap"></i>Подвійний XP</div></div>
+          </div>
+        </div>
+      </div>
+      <p class="note">Вибір — компактний: назва й «Забрати» в один ряд, дві пігулки, опис обраного — підписом.</p>
+    </div>
+
+    <div class="fw"><div class="cap">Досягнення <span>сітка</span></div>
+      <div class="frame"><div class="sb" data-time="14:12"></div>
+        <div class="scr">
+          <div class="nav"><button class="ib" aria-label="Назад"><i i="back"></i></button></div>
+          <div class="h1">Досягнення</div>
+          <p class="body" style="margin-top:10px">23 з 102 · і 2 пасхалки</p>
+          <div class="sp16"></div>
+          <div class="chips"><button class="chip on">Усі</button><button class="chip">Вода</button><button class="chip">Серії</button><button class="chip">Регулярність</button><button class="chip">Ритм дня</button><button class="chip">Гра</button><button class="chip">Таємні</button></div>
+          <div class="sp24"></div>
+          <div class="agrid" data-agrid></div>
+        </div>
+        <nav class="tabbar" data-tab="progress"></nav>
+      </div>
+      <p class="note">Відкрите — коло в растрі й значок чорнилом; у процесі — чорна дуга прогресу; закрите — лише обведення. Таємне — «?» до відкриття.</p>
+    </div>
+
+    <div class="fw"><div class="cap">Досягнення <span>на весь екран</span></div>
+      <div class="frame"><div class="sb" data-time="14:12"></div>
+        <div class="fixed">
+          <div class="nav"><button class="ib" aria-label="Закрити"><i i="x"></i></button></div>
+          <svg class="ill" viewBox="0 0 320 250" style="margin-top:4px">
+            <circle class="b" cx="160" cy="125" r="108"/>
+            <circle class="p" cx="160" cy="125" r="70"/>
+            <use href="#i-jug" x="124" y="89" width="72" height="72" fill="none" style="stroke:var(--ink)" stroke-width=".8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path class="s" d="M268 52q1.3 7 8 8-6.7 1-8 8-1.3-7-8-8 6.7-1 8-8Z"/><path class="s" d="M56 186q1 5.2 6 6-5 1-6 6-1-5.2-6-6 5-1 6-6Z"/>
+          </svg>
+          <div class="grow"></div>
+          <div class="over">Вода · середнє</div>
+          <div class="h1x" style="margin-top:10px">Глечик</div>
+          <p class="body" style="margin-top:12px">1 л води загалом — приблизно чотири склянки.</p>
+          <div class="sp24"></div>
+          <div class="bar"><i style="width:100%"></i></div>
+          <div class="rsb c12" style="margin-top:10px"><span>Відкрито 12 листопада</span><span>+25 XP</span></div>
+          <div class="grow"></div>
+          <div class="group"><div class="li"><div class="thumb"><i i="bucket"></i></div><div class="t">Далі — «Відро»<small>20 л загалом · 12,4 з 20 л</small></div><i i="chev" class="ch"></i></div></div>
+        </div>
+      </div>
+      <p class="note">Модалка стала екраном: значок-ілюстрація, одна назва, одне число прогресу й наступний щабель.</p>
+    </div>
+
+    <div class="fw"><div class="cap">Відкриття «Хвиля» <span>свято</span></div>
+      <div class="frame"><div class="sb" data-time="21:04"></div>
+        <div class="cel-water"><svg viewBox="0 0 804 520" preserveAspectRatio="none">
+          <path class="b" d="M0 30q50.25-26 100.5 0t100.5 0 100.5 0 100.5 0 100.5 0 100.5 0 100.5 0 100.5 0V520H0Z"/>
+          <path fill="none" style="stroke:var(--water)" stroke-width="2.4" d="M0 30q50.25-26 100.5 0t100.5 0 100.5 0 100.5 0 100.5 0 100.5 0 100.5 0 100.5 0"/>
+          <g class="k" style="--lw:1.6"><circle cx="70" cy="292" r="7"/><circle cx="104" cy="330" r="4"/><circle cx="300" cy="306" r="5"/><circle cx="472" cy="292" r="7"/><circle cx="506" cy="330" r="4"/><circle cx="702" cy="306" r="5"/></g>
+        </svg></div>
+        <div class="fixed" style="z-index:2">
+          <div class="rsb" style="height:44px"><span class="over">Нове досягнення</span><span class="c12">1 з 2</span></div>
+          <div class="grow"></div>
+          <div class="bob" style="display:flex;justify-content:center"><svg viewBox="0 0 200 200" width="200" height="200">
+            <circle class="p" cx="100" cy="100" r="78" style="--paper:var(--surface)"/>
+            <use href="#i-star" x="58" y="58" width="84" height="84" fill="none" style="stroke:var(--ink)" stroke-width=".75" stroke-linecap="round" stroke-linejoin="round"/>
+            <path class="s" d="M178 26q1.3 7 8 8-6.7 1-8 8-1.3-7-8-8 6.7-1 8-8Z"/><path class="s" d="M22 60q1 5.2 6 6-5 1-6 6-1-5.2-6-6 5-1 6-6Z"/>
+          </svg></div>
+          <div class="sp24"></div>
+          <div class="h1x center">Тиждень<br>поспіль</div>
+          <p class="body center" style="margin-top:12px;color:var(--text-primary)">7 днів поспіль із нормою</p>
+          <div class="center" style="margin-top:14px"><span class="tag" style="background:var(--surface)">+50 XP</span></div>
+          <div class="grow"></div>
+          <button class="btn b-dark">Чудово</button>
+        </div>
+      </div>
+      <p class="note">Та сама «Хвиля»: екран заливає вода, значок спливає. Вода — синій растр, щоб текст поверх неї читався; лінія хвилі — синя.</p>
+    </div>
+
+    <div class="fw"><div class="cap">Призи <span>інвентар</span></div>
+      <div class="frame"><div class="sb" data-time="14:13"></div>
+        <div class="scr">
+          <div class="nav"><button class="ib" aria-label="Назад"><i i="back"></i></button></div>
+          <div class="h1">Призи</div>
+          <p class="body" style="margin-top:10px">Приз і є жетон — дія з нього лише з його картки.</p>
+          <div class="sp24"></div>
+          <div class="card prz"><div class="thumb lg"><i i="snow"></i></div><div class="t"><div class="h3">Заморозка серії</div><div class="c12" style="margin-top:4px">Пропущений день не обірве серію</div></div><span class="num" style="font-size:28px">×2</span></div>
+          <div class="sp12"></div>
+          <div class="card prz"><div class="thumb lg"><i i="zap"></i></div><div class="t"><div class="h3">Подвійний XP</div><div class="c12" style="margin-top:4px">Увесь XP до кінця дня — ×2</div></div><span class="num" style="font-size:28px">×1</span></div>
+          <div class="sp12"></div>
+          <div class="card prz off"><div class="thumb lg" style="background:none;box-shadow:inset 0 0 0 1.5px var(--border)"><i i="spark"></i></div><div class="t"><div class="h3">Потрійний XP</div><div class="c12" style="margin-top:4px">Лише з таємних досягнень</div></div><span class="num" style="font-size:28px">×0</span></div>
+          <div class="sp32"></div>
+          <div class="group"><div class="li"><div class="circ"><i i="flag"></i></div><div class="t">Звідки призи<small>Шлях рівнів і таємні досягнення</small></div><i i="chev" class="ch"></i></div></div>
+        </div>
+        <nav class="tabbar" data-tab="progress"></nav>
+      </div>
+      <p class="note">Три типи — три картки з мініатюрою. Кольорові емодзі 🧊 ⚡ 🌟 стали лінійними значками.</p>
+    </div>
+
+    <div class="fw"><div class="cap">Картка призу <span>одна дія</span></div>
+      <div class="frame"><div class="sb" data-time="21:30"></div>
+        <div class="fixed">
+          <div class="nav"><button class="ib" aria-label="Назад"><i i="back"></i></button></div>
+          <div style="display:flex;justify-content:center"><svg class="ill" viewBox="0 0 200 200" style="width:290px"><use href="#il-ice"/></svg></div>
+          <div class="grow"></div>
+          <div class="over">У тебе 2</div>
+          <div class="h1x" style="margin-top:10px">Заморозка<br>серії</div>
+          <p class="body" style="margin-top:12px">Сьогодні норму ще не закрито. Заморозь день — серія 12 днів збережеться, але не зросте.</p>
+          <div class="grow"></div>
+          <button class="btn b-dark">Заморозити сьогодні</button>
+          <p class="c12 center" style="margin-top:12px">Якщо все ж закриєш норму — заморозка повернеться</p>
+        </div>
+      </div>
+      <p class="note">Вечірній «порятунок серії» зі сповіщення веде сюди: ілюстрація, одне речення, одна кнопка.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ СТАТИСТИКА ============================ -->
+<section id="stats">
+  <h2>Статистика</h2>
+  <p class="lead">Одне велике число періоду, далі — графіки без декору: тонкі бари, пунктир норми, заштриховані — дні з нормою, у растрі — без неї. <b>Спробуй:</b> перемкни «Тиждень · Місяць · Рік»; у календарі тапни день.</p>
+  <div class="row">
+    <div class="fw"><div class="cap">Огляд <span>вкладка</span></div>
+      <div class="frame" data-stats><div class="sb" data-time="14:10"></div>
+        <div class="scr">
+          <div class="rsb" style="height:44px"><div class="h1">Статистика</div></div>
+          <div class="sp16"></div>
+          <div data-evstats></div>
+          <div class="sp24"></div>
+          <div class="chips" data-period><button class="chip on" data-p="w">Тиждень</button><button class="chip" data-p="m">Місяць</button><button class="chip" data-p="y">Рік</button></div>
+          <div class="sp24"></div>
+          <div class="rc" style="align-items:baseline;gap:8px"><span class="num" style="font-size:48px;line-height:1" data-avg>2 090</span><span class="h3" style="color:var(--text-secondary)">мл</span></div>
+          <div class="body" style="margin-top:6px" data-avgcap>у середньому за день · норма 6 з 6</div>
+          <div class="sp16"></div>
+          <svg class="chart" data-bars viewBox="0 0 354 170" width="354" height="170"></svg>
+          <div class="sp24"></div>
+          <div class="group">
+            <div class="li"><div class="thumb"><i i="calok"></i></div><div class="t">Звіт за тиждень<small>16–22 листопада</small></div><i i="chev" class="ch"></i></div>
+            <div class="li"><div class="thumb"><i i="cal"></i></div><div class="t">Звіт за жовтень<small>31 день · 58,9 л</small></div><i i="chev" class="ch"></i></div>
+          </div>
+          <div class="sp16"></div>
+          <div class="card">
+            <div class="rsb"><div class="h3">Коли ти пʼєш</div><span class="c12">4 тижні</span></div>
+            <div class="sp16"></div>
+            <div class="hm" data-heat></div>
+          </div>
+          <div class="sp16"></div>
+          <div class="group"><div class="li"><div class="circ"><i i="cal"></i></div><div class="t">Календар<small>Серія 12 днів</small></div><i i="chev" class="ch"></i></div></div>
+        </div>
+        <nav class="tabbar" data-tab="stats"></nav>
+      </div>
+      <p class="note"><b>Рівномірність за сьогодні — першою</b>, смугами: тут точні числа частин, на головному — ті самі частини дугами. Теплокарта — чотири щільності фактури, а не градієнт. Звіти — рядки-входи; сам звіт — історія.</p>
+    </div>
+
+    <div class="fw"><div class="cap">Календар <span>замість шторки</span></div>
+      <div class="frame" data-calframe><div class="sb" data-time="14:14"></div>
+        <div class="scr">
+          <div class="nav"><button class="ib" aria-label="Назад"><i i="back"></i></button><div class="rc"><button class="ib" aria-label="Попередній місяць"><i i="chevl"></i></button><button class="ib" aria-label="Наступний місяць"><i i="chev"></i></button></div></div>
+          <div class="h1">Листопад</div>
+          <p class="body" style="margin-top:10px">Норма 21 з 28 днів · серія 12</p>
+          <div class="sp24"></div>
+          <div class="cal" data-cal></div>
+          <div class="sp16"></div>
+          <div class="legend"><span><i class="m"></i>норма</span><span><i class="p"></i>частка норми</span><span><svg class="i" style="width:14px;height:14px"><use href="#i-snow"/></svg>заморожено</span></div>
+          <div class="sp24"></div>
+          <div class="card" data-day></div>
+        </div>
+        <nav class="tabbar" data-tab="stats"></nav>
+      </div>
+      <p class="note">Кожен день — маленьке кільце: синя дуга — частка норми, синій растр — норму закрито. Сьогодні — інверсне коло.</p>
+    </div>
+
+    <div class="fw"><div class="cap">Звіт <span>історія, слайд 2 з 5</span></div>
+      <div class="frame"><div class="sb" data-time="09:00"></div>
+        <div class="fixed">
+          <div class="segs"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+          <div class="nav" style="margin-top:8px"><span class="over">Тиждень · 16–22 листопада</span><button class="ib" aria-label="Закрити"><i i="x"></i></button></div>
+          <div class="sp24"></div>
+          <div class="h1x" style="font-size:56px">13,4 л</div>
+          <p class="body" style="margin-top:14px;max-width:300px">6 днів із 7 — з нормою. Неділю врятувала заморозка.</p>
+          <div class="grow"></div>
+          <svg data-week viewBox="0 0 354 292" width="354" height="292"></svg>
+          <div class="grow"></div>
+          <p class="c12 center">Тапни, щоб гортати</p>
+        </div>
+      </div>
+      <p class="note">Інфографіка в тому ж лінійному стилі: сім склянок — сім днів, штрих — скільки випито.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.feat{padding:24px;position:relative;overflow:hidden;min-height:228px}
+.slides{position:relative;flex:1;display:flex;flex-direction:column}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;transition:opacity .35s;pointer-events:none}
+.slide.on{opacity:1;pointer-events:auto}
+.dropgrid{display:grid;grid-template-columns:repeat(10,1fr);gap:8px 6px;color:var(--text-primary)}
+.dropgrid svg{width:100%;height:auto}
+.flip{perspective:1200px;height:300px}
+.flip .in{position:relative;width:100%;height:100%;transition:transform .6s cubic-bezier(.22,1,.36,1);transform-style:preserve-3d}
+.flip.on .in{transform:rotateY(180deg)}
+.flip .fc{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:24px;padding:28px;display:flex;flex-direction:column}
+.flip .bk{transform:rotateY(180deg)}
+.ans{display:flex;gap:12px}
+.ans button{flex:1;height:56px;border-radius:28px;box-shadow:inset 0 0 0 1.5px var(--border);font-weight:600;font-size:16px}
+.rd{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--text-secondary);flex:none;transition:box-shadow .2s}
+.rd.on{box-shadow:inset 0 0 0 7px var(--text-primary)}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper .ib{width:32px;height:32px}.stepper .ib svg{width:16px;height:16px}
+.stepper b{font-weight:600;font-size:14px;min-width:66px;text-align:center}
+.li .chips{margin:0;padding:0}
+.lic{flex-direction:column;align-items:stretch;gap:10px}
+.wall{background:var(--bg)}
+.wid{background:var(--surface);border-radius:24px;padding:16px;position:relative;overflow:hidden;color:var(--text-primary)}
+.appi{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px}
+.appi i{width:62px;height:62px;border-radius:16px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border)}
+.appgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 0;justify-items:center}
+.lockw{border-radius:20px;box-shadow:inset 0 0 0 1.5px var(--border);padding:12px 14px}
+</style>
+
+<!-- ============================ ЗНАННЯ ============================ -->
+<section id="learn">
+  <h2>Знання</h2>
+  <p class="lead">Окрема вкладка замість кнопки-книжки. Обкладинки — мініатюри-ілюстрації, історії — ті самі слайди з тапом. <b>Спробуй:</b> тапни історію, щоб гортати; у вікторині обери відповідь.</p>
+  <div class="row">
+    <div class="fw"><div class="cap">Бібліотека <span>вкладка</span></div>
+      <div class="frame"><div class="sb" data-time="20:05"></div>
+        <div class="scr">
+          <div class="rsb" style="height:44px"><div class="h1">Знання</div></div>
+          <p class="body" style="margin-top:10px">12 коротких історій — про воду, звички й застосунок.</p>
+          <div class="sp24"></div>
+          <div class="inv feat">
+            <div class="over">Нове · 2 хв</div>
+            <div class="h2" style="font-size:26px;line-height:1.15;margin-top:10px;max-width:170px">Навіщо тілу вода</div>
+            <svg class="ill" viewBox="0 0 320 300" style="position:absolute;right:-34px;bottom:-18px;width:230px"><use href="#il-bust"/></svg>
+            <button class="fab" style="position:absolute;left:24px;bottom:24px;width:56px;height:56px;background:var(--text-on-inverse);color:var(--surface-inverse)" aria-label="Читати"><i i="play"></i></button>
+          </div>
+          <div class="sp24"></div>
+          <div class="chips"><button class="chip on">Вода й тіло</button><button class="chip">Звички</button><button class="chip">Застосунок</button></div>
+          <div class="sp12"></div>
+          <div class="group">
+            <div class="li"><div class="thumb"><i i="ruler"></i></div><div class="t">Скільки треба саме тобі<small>2 хв</small></div><i i="chev" class="ch"></i></div>
+            <div class="li"><div class="thumb"><i i="search"></i></div><div class="t">Коли води бракує<small>2 хв · прочитано</small></div><i i="check" class="ch"></i></div>
+            <div class="li"><div class="thumb"><i i="help"></i></div><div class="t">Пʼять міфів про воду<small>3 хв · вікторина</small></div><i i="chev" class="ch"></i></div>
+          </div>
+        </div>
+        <nav class="tabbar" data-tab="learn"></nav>
+      </div>
+      <p class="note">Нова історія — інверсна обкладинка з ілюстрацією; решта — рядки з мініатюрою. Крапка «нове» на вкладці не потрібна: обкладинка вже каже.</p>
+    </div>
+
+    <div class="fw"><div class="cap">Історія <span>тапни — далі</span></div>
+      <div class="frame" data-story><div class="sb" data-time="20:06"></div>
+        <div class="fixed" style="cursor:pointer">
+          <div class="segs" data-segs><i class="on"></i><i></i><i></i></div>
+          <div class="nav" style="margin-top:8px"><span class="over">Вода й тіло</span><button class="ib" aria-label="Закрити"><i i="x"></i></button></div>
+          <div class="slides">
+            <div class="slide on">
+              <div style="margin:0 -10px"><svg class="ill" viewBox="0 0 320 300"><use href="#il-bust"/></svg></div>
+              <div class="grow"></div>
+              <div class="h1x">60 % тебе —<br>вода</div>
+              <p class="body" style="margin-top:14px">У дорослого вода — це близько половини–двох третин маси тіла. У мозку й серці — ще більше.</p>
+              <p class="c12" style="margin-top:14px">Джерело ↗</p>
+            </div>
+            <div class="slide">
+              <div class="sp32"></div>
+              <div class="dropgrid" data-drops></div>
+              <div class="grow"></div>
+              <div class="h1x">2 % — і вже<br>важче думати</div>
+              <p class="body" style="margin-top:14px">Втрата лише двох відсотків води помітно знижує увагу й настрій — задовго до сильної спраги.</p>
+              <p class="c12" style="margin-top:14px">Джерело ↗</p>
+            </div>
+            <div class="slide">
+              <div style="margin:0 -10px"><svg class="ill" viewBox="0 0 320 300"><use href="#il-clock"/></svg></div>
+              <div class="grow"></div>
+              <div class="h1x">Рівно,<br>а не багато</div>
+              <p class="body" style="margin-top:14px">Склянка щогодини-дві працює краще за літр увечері. Тому норма ділиться на ранок, день і вечір.</p>
+              <div class="sp16"></div>
+              <button class="btn b-dark">Що з цим робити</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="note">Ілюстрація — на пів екрана, текст — одна думка. Останній слайд — одна дія.</p>
+    </div>
+
+    <div class="fw"><div class="cap">Вікторина <span>картка перевертається</span></div>
+      <div class="frame" data-quiz><div class="sb" data-time="20:09"></div>
+        <div class="fixed">
+          <div class="segs"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
+          <div class="nav" style="margin-top:8px"><span class="over">Пʼять міфів про воду</span><button class="ib" aria-label="Закрити"><i i="x"></i></button></div>
+          <div class="sp16"></div>
+          <div class="h1">Міф чи ні?</div>
+          <div class="grow"></div>
+          <div class="flip" data-flip><div class="in">
+            <div class="fc card"><svg class="i" style="position:absolute;right:22px;top:22px;width:104px;height:104px;stroke-width:.9"><use href="#i-cup"/></svg><div class="over">Міф 3 з 5</div><div class="grow"></div><div class="h1" style="font-size:32px">Кава<br>зневоднює</div><div class="grow"></div><div class="c12">Обери відповідь нижче</div></div>
+            <div class="fc bk inv"><div class="over">Міф</div><div class="grow"></div><div class="h1" style="font-size:32px">Кава теж<br>рахується</div><p class="body" style="margin-top:14px">Звичні дві-три чашки дають тілу майже стільки ж води, скільки звичайна вода.</p><div class="grow"></div><div class="c12">Тапни картку — далі</div></div>
+          </div></div>
+          <div class="grow"></div>
+          <div class="ans"><button data-ans>Міф</button><button data-ans>Правда</button></div>
+        </div>
+      </div>
+      <p class="note">Відповідь — дві рівноцінні пігулки; правильна відповідь — на звороті інверсної картки.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ НАЛАШТУВАННЯ ============================ -->
+<section id="settings">
+  <h2>Налаштування й вікна-рішення</h2>
+  <p class="lead">Налаштування — спокійні групи-картки без іконок у рядках. Вікна з одним рішенням — на весь екран: ілюстрація, питання, одне число й одна кнопка. <b>Спробуй:</b> перемкни «Тема» в налаштуваннях — зміниться вся сторінка.</p>
+  <div class="row">
+    <div class="fw"><div class="cap">Налаштування <span>з шестерні на «Сьогодні»</span></div>
+      <div class="frame"><div class="sb" data-time="14:20"></div>
+        <div class="scr">
+          <div class="nav"><button class="ib" aria-label="Назад"><i i="back"></i></button></div>
+          <div class="h1">Налаштування</div>
+          <div class="over gt">Вода</div>
+          <div class="group">
+            <div class="li"><div class="t">Денна мета<small>Крок 50 мл</small></div><div class="stepper" data-goalstep><button class="ib"><i i="minus"></i></button><b>2 000 мл</b><button class="ib"><i i="plus"></i></button></div></div>
+            <div class="li"><div class="t">Кнопки порцій</div><span class="v">200 · 250 · 500</span><i i="chev" class="ch"></i></div>
+            <div class="li"><div class="t">Підібрати під себе<small>Норма, розклад і нагадування</small></div><i i="chev" class="ch"></i></div>
+          </div>
+          <div class="over gt">Одиниці</div>
+          <div class="group">
+            <div class="li"><div class="t">Обʼєм</div><div class="chips"><button class="chip sm on">Мілілітри</button><button class="chip sm">Унції</button></div></div>
+            <div class="li"><div class="t">Вага</div><div class="chips"><button class="chip sm on">Кілограми</button><button class="chip sm">Фунти</button></div></div>
+            <div class="li"><div class="t">Час</div><div class="chips"><button class="chip sm on">24 год</button><button class="chip sm">12 год</button></div></div>
+          </div>
+          <div class="over gt">Ритм і нагадування</div>
+          <div class="group">
+            <div class="li"><div class="t">Ритм дня<small>Цілі на ранок, день і вечір</small></div><span class="tg on"></span></div>
+            <div class="li"><div class="t">Нагадування</div><span class="v">За темпом</span><i i="chev" class="ch"></i></div>
+          </div>
+          <div class="over gt">Застосунок</div>
+          <div class="group">
+            <div class="li"><div class="t">Вібрація</div><span class="tg on"></span></div>
+            <div class="li lic"><div class="t">Тема</div><div class="chips" data-themechips><button class="chip sm on" data-v="light">Світла</button><button class="chip sm" data-v="dark">Темна</button><button class="chip sm" data-v="system">Як у системі</button></div></div>
+            <div class="li"><div class="t">Як користуватися</div><i i="chev" class="ch"></i></div>
+          </div>
+        </div>
+      </div>
+      <p class="note">«Тема» — три варіанти, як у застосунку: світла, темна й системна. Активний чип і тумблер — чорнилом.</p>
+    </div>
+
+    <div class="fw"><div class="cap">Сповіщення <span>початок екрана</span></div>
+      <div class="frame"><div class="sb" data-time="14:21"></div>
+        <div class="scr">
+          <div class="nav"><button class="ib" aria-label="Назад"><i i="back"></i></button></div>
+          <div class="h1">Сповіщення</div>
+          <div class="sp16"></div>
+          <div class="group"><div class="li"><div class="t">Сповіщення<small>Нагадування, підсумки й порятунок серії</small></div><span class="tg on"></span></div></div>
+          <div class="over gt">Режим дня</div>
+          <div class="group">
+            <div class="li"><div class="t">Підйом</div><span class="v">07:30</span><i i="chev" class="ch"></i></div>
+            <div class="li"><div class="t">Відбій</div><span class="v">23:00</span><i i="chev" class="ch"></i></div>
+            <div class="li"><div class="t">Окремо для вихідних</div><span class="tg"></span></div>
+          </div>
+          <div class="over gt">Протягом дня</div>
+          <div class="group">
+            <div class="li lic"><div class="rsb"><div class="t">Нагадування пити<small>Коли відстаєш від свого темпу</small></div><span class="tg on"></span></div>
+              <div class="chips"><button class="chip sm on">За темпом</button><button class="chip sm">Рівні інтервали</button></div>
+              <div class="chips"><button class="chip sm">Рідше</button><button class="chip sm on">Звичайно</button><button class="chip sm">Частіше</button></div></div>
+            <div class="li"><div class="t">Частини доби<small>«До 12:00 — ще 250 мл», якщо можна встигнути</small></div><span class="tg on"></span></div>
+            <div class="li"><div class="t">Несподівані завдання<small>На тиждень</small></div><div class="chips"><button class="chip sm">0</button><button class="chip sm on">1</button><button class="chip sm">2</button></div></div>
+          </div>
+          <div class="over gt">Увечері</div>
+          <div class="group">
+            <div class="li"><div class="t">Вечірній підсумок<small>Скільки лишилось до норми</small></div><span class="tg on"></span></div>
+            <div class="li"><div class="t">Порятунок серії<small>Коли заморозка ще може допомогти</small></div><span class="tg on"></span></div>
+          </div>
+        </div>
+      </div>
+      <p class="note">Режими — чипами в самому рядку, без вкладених екранів. Решта (звіти, звук, тихі періоди) — нижче тим самим рядком.</p>
+    </div>
+
+    <div class="fw"><div class="cap">Графік дня <span>пропозиція</span></div>
+      <div class="frame"><div class="sb" data-time="07:05"></div>
+        <div class="fixed">
+          <div class="nav"><button class="ib" aria-label="Закрити"><i i="x"></i></button></div>
+          <div style="margin:0 -10px"><svg class="ill" viewBox="0 0 320 300"><use href="#il-clock"/></svg></div>
+          <div class="grow"></div>
+          <div class="over">Останні 2 тижні</div>
+          <div class="h1x" style="margin-top:10px">Змінити<br>підйом?</div>
+          <p class="body" style="margin-top:12px">Перша склянка — щодня близько 06:30. Нагадування підлаштуються.</p>
+          <div class="sp24"></div>
+          <div class="rc num" style="font-size:40px;gap:14px;line-height:1"><span style="color:var(--text-secondary)">08:00</span><i i="arrow" style="width:28px;height:28px;color:var(--text-secondary)"></i><span>06:30</span></div>
+          <div class="sp32"></div>
+          <button class="btn b-dark">Змінити</button>
+          <button class="btn b-link">Залишити як є</button>
+        </div>
+      </div>
+      <p class="note">Погоджений варіант «Час» майже не змінився — він і так був у цьому дусі.</p>
+    </div>
+
+    <div class="fw"><div class="cap">Нагадувань забагато? <span>разове питання</span></div>
+      <div class="frame"><div class="sb" data-time="09:12"></div>
+        <div class="fixed">
+          <div class="nav"><button class="ib" aria-label="Закрити"><i i="x"></i></button></div>
+          <div style="display:flex;justify-content:center"><svg class="ill" viewBox="0 0 320 300" style="width:270px"><use href="#il-phone"/></svg></div>
+          <div class="grow"></div>
+          <div class="h1x">Нагадувань<br>забагато?</div>
+          <p class="body" style="margin-top:12px">За тиждень вони майже не допомагали — воду ти записуєш і без них.</p>
+          <div class="sp16"></div>
+          <div class="group" data-radio>
+            <div class="li" style="cursor:pointer"><span class="rd on"></span><div class="t">Рідше й без повторних</div></div>
+            <div class="li" style="cursor:pointer"><span class="rd"></span><div class="t">Лише чекпоінти й вечір</div></div>
+            <div class="li" style="cursor:pointer"><span class="rd"></span><div class="t">Лишити як є</div></div>
+          </div>
+          <div class="sp16"></div>
+          <button class="btn b-dark">Готово</button>
+        </div>
+      </div>
+      <p class="note">Три варіанти — радіо в одній картці, рішення — одна кнопка.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ ВІДЖЕТИ ============================ -->
+<section id="widgets">
+  <h2>Віджети</h2>
+  <p class="lead">Той самий набір, той самий принцип: склянка з водою, одна кнопка порції, завдання дня. На екрані блокування iOS однаково фарбує все в один тон — стиль цьому лише сприяє.</p>
+  <div class="row">
+    <div class="fw"><div class="cap">Домашній екран <span>«Склянка» S і «Прогрес» M</span></div>
+      <div class="frame wall"><div class="sb" data-time="14:10"></div>
+        <div class="fixed" style="padding-top:20px">
+          <div class="rsb" style="align-items:stretch">
+            <div class="wid" style="width:170px;height:170px;display:flex;flex-direction:column">
+              <div class="c12">Сьогодні</div>
+              <div class="rc" style="align-items:baseline;gap:4px;margin-top:2px"><span class="num" style="font-size:30px" data-wml>1 000</span><span class="c12">мл</span></div>
+              <div class="grow"></div>
+              <div class="rsb" style="align-items:flex-end"><div class="vessel" data-wv></div><button class="fab" data-wadd style="width:48px;height:48px;background:var(--water);color:var(--water-on)" aria-label="Додати 250 мл"><i i="plus"></i></button></div>
+            </div>
+            <div class="appgrid" style="flex:1;grid-template-columns:repeat(2,1fr);align-content:space-between;padding:4px 0 0 16px">
+              <div class="appi"><i></i>Нотатки</div><div class="appi"><i></i>Погода</div>
+              <div class="appi"><svg viewBox="0 0 62 62" width="62" height="62"><rect width="62" height="62" rx="16" style="fill:var(--surface-inverse)"/><path d="M20.7 31c3.6-2 6.8 2 10.3 0s6.7-2 10.3 0l-1.3 15.5a3 3 0 0 1-3 2.5H25a3 3 0 0 1-3-2.5Z" style="fill:url(#pt-hatch-inv)"/><path d="M19 14h24l-3 32.5a3 3 0 0 1-3 2.5H25a3 3 0 0 1-3-2.5Z" fill="none" stroke-width="2.2" stroke-linejoin="round" style="stroke:var(--text-on-inverse)"/></svg>Вода</div><div class="appi"><i></i>Фото</div>
+            </div>
+          </div>
+          <div class="sp24"></div>
+          <div class="wid" style="height:170px;display:flex;gap:16px">
+            <div style="width:120px;display:flex;flex-direction:column">
+              <div class="c12">Рівень 7</div>
+              <div class="rc" style="align-items:baseline;gap:4px;margin-top:2px"><span class="num" style="font-size:30px">340</span><span class="c12">XP</span></div>
+              <div class="grow"></div>
+              <div class="bar"><i style="width:68%"></i></div>
+              <div class="c12" style="margin-top:6px">до 8-го — 160</div>
+            </div>
+            <div style="flex:1;border-left:1px solid var(--border);padding-left:16px;display:flex;flex-direction:column;justify-content:space-between">
+              <div class="rc" style="gap:10px"><span class="qc" style="width:20px;height:20px"></span><div style="font-size:13px;font-weight:600;line-height:1.25">Склянка зараз<div class="c12 num">до 14:40</div></div></div>
+              <div class="rc" style="gap:10px"><span class="qc" style="width:20px;height:20px"></span><div style="font-size:13px;font-weight:600;line-height:1.25">Норма до 21:00<div class="c12">1 000 / 2 000 мл</div></div></div>
+              <div class="rc" style="gap:10px"><span class="qc" style="width:20px;height:20px"></span><div style="font-size:13px;font-weight:600;line-height:1.25">Норма 5 днів<div class="c12">4 / 5</div></div></div>
+            </div>
+          </div>
+          <div class="sp32"></div>
+          <div class="appgrid"><div class="appi"><i></i>Пошта</div><div class="appi"><i></i>Карти</div><div class="appi"><i></i>Музика</div><div class="appi"><i></i>Камера</div></div>
+          <div class="grow"></div>
+          <div class="wid" style="height:88px;border-radius:30px;display:flex;justify-content:space-around;align-items:center;padding:0"><span class="appi"><i></i></span><span class="appi"><i></i></span><span class="appi"><i></i></span><span class="appi"><i></i></span></div>
+        </div>
+      </div>
+      <p class="note">Кнопка «+» віджета працює: тапни — склянка й число піднімуться (WidgetKit-кнопки йдуть у застосунок). Іконка застосунку — склянка в тому ж стилі.</p>
+    </div>
+
+    <div class="fw"><div class="cap">Екран блокування <span>кільце й рядок</span></div>
+      <div class="frame wall"><div class="sb" data-time=""></div>
+        <div class="fixed" style="align-items:center;padding-top:24px">
+          <div class="body" style="color:var(--text-primary);font-weight:600">Неділя, 29 листопада</div>
+          <div class="num" style="font-size:96px;line-height:1;margin-top:4px">14:10</div>
+          <div class="sp24"></div>
+          <div class="rc" style="gap:12px;width:100%;justify-content:center">
+            <div class="lockw" style="width:76px;height:76px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;position:relative">
+              <svg viewBox="0 0 76 76" width="76" height="76" style="position:absolute;inset:0;transform:rotate(-90deg)"><circle cx="38" cy="38" r="32" fill="none" style="stroke:var(--border)" stroke-width="6"/><circle cx="38" cy="38" r="32" fill="none" style="stroke:var(--text-primary)" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="50 100"/></svg>
+              <svg class="i" style="width:22px;height:22px"><use href="#i-drop"/></svg>
+            </div>
+            <div class="lockw" style="width:170px;height:76px;display:flex;flex-direction:column;justify-content:center;gap:6px">
+              <div style="font-size:14px;font-weight:700">1 000 / 2 000 мл</div>
+              <div class="bar" style="background:var(--border)"><i style="width:50%;background:var(--text-primary)"></i></div>
+              <div class="c12" style="color:var(--text-primary)">До 17:00 — ще 350 мл</div>
+            </div>
+          </div>
+          <div class="grow"></div>
+          <div class="rsb" style="width:100%;padding:0 18px 20px"><span class="circ" style="width:50px;height:50px"><svg class="i" style="width:20px;height:20px"><use href="#i-sun"/></svg></span><span class="circ" style="width:50px;height:50px"><svg class="i" style="width:20px;height:20px"><use href="#i-clock"/></svg></span></div>
+        </div>
+      </div>
+      <p class="note">На екрані блокування iOS тонує віджети одним кольором — тож вода тут чорнилом. Синій лишається в застосунку й на домашньому екрані.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+[data-choice] .chip{box-shadow:inset 0 0 0 1.5px var(--border)}
+[data-choice] .chip.on{box-shadow:none}
+.ans button.on{background:var(--surface-inverse);color:var(--text-on-inverse);box-shadow:none}
+.ruler text{font-size:11px;fill:var(--text-secondary)}
+.rglass{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.rlab{font-size:12px;fill:var(--text-secondary)}
+.rval{font-size:12px;font-weight:600;fill:var(--text-primary)}
+</style>
+
+<style>
+/* =====================================================================
+   ФАКТУРА — усе, чим «Графіт» відрізняється від «Монохромного мінімалізму», крім токенів.
+   Словник: штрих — вода; растр — ціль, тло, «ще не»; суцільне чорнило — дія, «закрито»,
+   сьогодні; риски — шкала часу; зерно — папір під усім.
+   Фактури — змінні на кожному елементі: так вони беруть --ink свого блока, і в інверсній
+   картці штрих сам стає світлим.
+   ===================================================================== */
+*,::before,::after{
+  --hatch:repeating-linear-gradient(-45deg,var(--water) 0 1.2px,transparent 1.2px 4.2px);
+  --wdots:radial-gradient(circle,color-mix(in srgb,var(--water) 52%,transparent) .95px,transparent 1.45px) 0 0/5px 5px;
+  --dots:radial-gradient(circle,color-mix(in srgb,var(--ink) 46%,transparent) .95px,transparent 1.45px) 0 0/5px 5px;
+  --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+}
+/* Зерно паперу — плитка з canvas (див. скрипт), поверх кадру: прокрутка його не зсуває. */
+.frame::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:30;background:var(--grain) 0 0/120px 120px}
+body,.top{background:var(--grain) 0 0/120px 120px,var(--canvas)}
+.map > div,.ds > div{background:var(--grain) 0 0/120px 120px,var(--surface)}
+.no-grain{--grain:none}
+.xlink{font-weight:500;font-size:13px;color:var(--canvas-muted);margin-left:14px;text-decoration:none;border-bottom:1px dashed currentColor}
+.xlink:hover{color:var(--canvas-text)}
+
+/* Друк: аркуші з волосяною рамкою замість тіней, пунктирні роздільники, як у бланку. */
+.card,.group,.wid{box-shadow:inset 0 0 0 1px var(--border)}
+.li,.q{border-bottom:1px dashed var(--border-strong)}
+.map li{border-top:1px dashed var(--border-strong)}
+
+/* Моноширинний — там, де текст службовий: надрядки, теги, осі. */
+.over{font-family:var(--mono);font-weight:500;letter-spacing:.06em}
+.tag{font-family:var(--mono);font-weight:500;font-size:11px;letter-spacing:.01em;background:none;box-shadow:inset 0 0 0 1px currentColor}
+.dial text,.strip text,.chart text,.ruler text,.rlab,.rval,.hm span,.cal .wd,.evl span,.sb > span{font-family:var(--mono)}
+.dial text{font-size:10.5px}
+
+/* Кнопка порції: та сама темна пігулка, що й головна дія, але з подвійною рамкою — гравірована. */
+.b-acc,.tap1 .main{background:var(--water);color:var(--water-on);
+  box-shadow:inset 0 0 0 3.5px var(--water),inset 0 0 0 4.7px var(--water-on)}
+/* Обведення кнопок — сильнішою межею: на сірому папері звичайна майже зникає. */
+.tap1 button,.ib,.circ,.pillo,.ans button,.bdg.l,.bdg.s,.lockw{box-shadow:inset 0 0 0 1.2px var(--border-strong)}
+.tg.on{background:var(--ink)}
+
+/* Смуги: доріжка — растр, вода — штрих у рамці чорнилом, решта — суцільне. */
+.bar{background:var(--dots)}
+.bar i{background:var(--ink)}
+.inv .bar::before{display:none}
+.ev .bar i,.evt .f{background:var(--hatch);box-shadow:inset 0 0 0 1.4px var(--water)}
+.evt{background:var(--dots)}
+.evt .gap{border-color:var(--water)}
+
+/* Мініатюри й значки — растр замість блакитного кола. */
+.thumb,.bdg{background:var(--dots)}
+.bdg.l,.bdg.s{background:none}
+.dc.met,.legend i.m{background:var(--wdots)}
+.legend i.p{box-shadow:inset 0 0 0 2px var(--water)}
+
+/* Теплокарта: чотири щільності однієї фарби. */
+.hm i{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.hm i.l1{background:var(--wdots)}
+.hm i.l2{background:var(--hatch);opacity:1}
+.hm i.l3{background:var(--water)}
+
+/* SVG: ілюстрації, склянка, графіки. */
+.w{fill:var(--water-fill)}
+.b{fill:var(--soft-fill)}
+.dash{stroke:var(--water)}
+.wave{fill:var(--water-fill);stroke:var(--water);stroke-width:2}
+.strip .fl{fill:var(--water-fill)}.strip .lv{stroke:var(--water);stroke-width:2.5}.strip .pd{fill:var(--water)}
+.chart .b1{fill:var(--water-fill);stroke:var(--water);stroke-width:1.2}
+.chart .b0{fill:url(#pt-dots);stroke:var(--border-strong);stroke-width:1}
+.bdg .ring{stroke:var(--ink)}
+.dc svg.r .ac{stroke:var(--water)}
+.dc svg.r .tr{stroke:var(--border-strong);stroke-dasharray:1 2.2}
+
+/* Циферблат: доба — шкала з рисок, як на годиннику. Доріжка — короткі сірі риски, випите — довгі чорні.
+   Той самий крок штриха в обох дугах, і обидві починаються в одній точці, тож риски лягають одна на одну. */
+.dial .tr{stroke:var(--border-strong);stroke-width:14;stroke-linecap:butt;stroke-dasharray:1.3 3.1}
+.dial .fl{stroke:var(--water);stroke-width:26;stroke-linecap:butt;stroke-dasharray:1.3 3.1}
+
+/* Інверсні блоки з таймером і рівнем — растр, що тане від кута: єдине «світло» в чорному. */
+.surprise,.lvl{position:relative;isolation:isolate}
+.surprise::before,.lvl::before,.flip .fc.inv::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;
+  background:radial-gradient(circle,color-mix(in srgb,var(--text-on-inverse) 34%,transparent) 1px,transparent 1.7px) 0 0/6px 6px;
+  -webkit-mask-image:linear-gradient(215deg,#000 0,transparent 62%);mask-image:linear-gradient(215deg,#000 0,transparent 62%)}
+.flip .fc.inv{isolation:isolate}
+
+/* Дошка дизайн-системи: картка фактур. */
+.texcard{grid-column:1/-1}
+.texs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
+.texs > div{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text-secondary)}
+.texs b{font-size:14px;color:var(--text-primary);font-weight:600;margin-top:8px}
+.texs i{height:72px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--border)}
+.texs i.tk{background:repeating-linear-gradient(90deg,var(--water) 0 1.3px,transparent 1.3px 4.4px) left center/60% 30px no-repeat,
+  repeating-linear-gradient(90deg,var(--border-strong) 0 1.3px,transparent 1.3px 4.4px) center/100% 16px no-repeat}
+.texs i.gr{background:var(--grain) 0 0/120px 120px,var(--bg)}
+</style>
+
+<style>
+/* =====================================================================
+   «ГРАФІТ · СИНІЙ» — пом'якшення поверх «Графіту» з синьою водою (клас c-blue на body).
+   1. Зерно — удвічі слабше, у темній темі ледь помітне: на весь екран воно місцями читалось
+      як бруд, а не папір. Трохи сильніше — лише на темних інверсних поверхнях світлої теми, де воно схоже на друк.
+   2. Штрих — лише обʼєм води з місцем для штриха: склянки, стовпчики, ілюстрації, клітинки теплокарти.
+      Смуги рівномірності й календаря (8–16 pt) і вузькі стовпчики — суцільний синій: там штрих рябить.
+   3. Моноширинний — лише надрядки й підписи осей: не теги й не системний статус-бар.
+   ===================================================================== */
+.frame::after{opacity:.5}
+.theme-dark .frame::after{opacity:.22}
+/* Лише у світлій темі: там інверсне — темне, і світлі цятки на ньому — як друк. Світла картка в темній темі
+   від темних цяток виглядала брудною. */
+.theme-light .inv:not(.toast){background:var(--grain) 0 0/120px 120px,var(--surface-inverse)}
+.ev .bar i,.evt .f{background:var(--water);box-shadow:none}
+.chart.thin .b1{fill:var(--water);stroke:none}
+.tag{font-family:inherit;font-weight:600;font-size:12px;letter-spacing:0}
+.sb > span{font-family:inherit}
+</style>
+
+<script>
+/* Макет: стан і поведінка. Кольорів тут немає — лише класи й токени. */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const fmt = n => Math.round(n).toLocaleString('uk-UA');
+const ic = (n, c = '') => `<svg class="i ${c}"><use href="#i-${n}"/></svg>`;
+let uid = 0;
+
+// Скорочення <i i="drop"> → <svg class="i"><use href="#i-drop"/></svg>
+function expandIcons(root = document) {
+  $$('i[i]', root).forEach(el => {
+    const s = document.createElementNS(NS, 'svg');
+    s.setAttribute('class', ('i ' + el.className).trim());
+    if (el.getAttribute('style')) s.setAttribute('style', el.getAttribute('style'));
+    const u = document.createElementNS(NS, 'use');
+    u.setAttribute('href', '#i-' + el.getAttribute('i'));
+    s.appendChild(u);
+    el.replaceWith(s);
+  });
+}
+
+// Статус-бар, «острів», індикатор дому й нижня панель — однакові в кожному кадрі.
+const TABS = [['today', 'drop', 'Сьогодні'], ['stats', 'chart', 'Статистика'], ['progress', 'medal', 'Прогрес'], ['learn', 'book', 'Знання']];
+function chrome(root = document) {
+  $$('.sb[data-time]', root).forEach(sb => {
+    sb.innerHTML = `<span>${sb.dataset.time}</span><svg class="ic" viewBox="0 0 72 14"><use href="#i-status"/></svg>`;
+  });
+  $$('.frame', root).forEach(f => {
+    if (!f.querySelector(':scope > .isl')) f.insertAdjacentHTML('beforeend', '<div class="isl"></div><div class="hi"></div>');
+  });
+  $$('nav.tabbar[data-tab]', root).forEach(n => {
+    n.innerHTML = TABS.map(([k, i, l]) => `<button class="${k === n.dataset.tab ? 'on' : ''}" data-go="${k}" aria-label="${l}">${ic(i)}</button>`).join('');
+  });
+}
+
+// ---------- тема, шрифт, токени ----------
+const mq = matchMedia('(prefers-color-scheme: dark)');
+let mode = 'light';
+function syncSeg(sel, v) { $$(sel).forEach(g => $$('button', g).forEach(b => b.classList.toggle('on', b.dataset.v === v))); }
+function applyTheme(m) {
+  mode = m;
+  const dark = m === 'dark' || (m === 'system' && mq.matches);
+  document.body.classList.toggle('theme-dark', dark);
+  document.body.classList.toggle('theme-light', !dark);
+  syncSeg('[data-ctl=theme]', m); syncSeg('[data-themechips]', m);
+  paintSwatches();
+}
+mq.addEventListener('change', () => { if (mode === 'system') applyTheme('system'); });
+
+const TOK = ['bg', 'surface', 'surface-inverse', 'text-primary', 'text-secondary', 'text-on-inverse', 'border', 'border-strong', 'accent', 'accent-soft', 'text-on-accent', 'water', 'water-on'];
+function lum(h) {
+  h = h.replace('#', '');
+  const c = [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16) / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4);
+  return .2126 * c[0] + .7152 * c[1] + .0722 * c[2];
+}
+const cr = (a, b) => { const A = lum(a), B = lum(b); return (Math.max(A, B) + .05) / (Math.min(A, B) + .05); };
+function paintSwatches() {
+  $$('[data-swatches]').forEach(box => {
+    const cs = getComputedStyle(box);
+    box.innerHTML = TOK.map(t => `<div class="swr"><i style="background:var(--${t})"></i>${t}<code>${cs.getPropertyValue('--' + t).trim()}</code></div>`).join('');
+  });
+  const pairs = [['text-secondary', 'bg'], ['text-secondary', 'surface'], ['text-on-inverse', 'surface-inverse'], ['water-on', 'water']];
+  $('[data-contrast]').innerHTML = $$('.sw > div').map(col => {
+    const cs = getComputedStyle(col), g = t => cs.getPropertyValue('--' + t).trim();
+    const name = col.classList.contains('theme-dark') ? 'Темна' : 'Світла';
+    return pairs.map(([a, b]) => { const r = cr(g(a), g(b)); return `${name}: ${a} на ${b} — <b style="color:var(--text-primary)">${r.toFixed(2).replace('.', ',')}:1</b> ${r >= 4.5 ? '✓' : '✗'}`; }).join('<br>');
+  }).join('<br>');
+}
+
+// ---------- склянка з водою ----------
+function vessel(el, o) {
+  const { w, h, cx, y0, y1, th, bh, r = 14, ticks } = o;
+  const id = 'vc' + (uid++);
+  const path = `M${cx - th} ${y0}H${cx + th}L${cx + bh} ${y1 - r}Q${cx + bh} ${y1} ${cx + bh - r} ${y1}H${cx - bh + r}Q${cx - bh} ${y1} ${cx - bh} ${y1 - r}Z`;
+  let wave = 'M-90 0 q22.5 -8 45 0'; for (let i = 0; i < 14; i++) wave += ' t45 0'; wave += ` V${h + 40} H-90Z`;
+  const yOf = p => p <= 0 ? y1 + 12 : y0 + (1 - Math.min(1, p)) * (y1 - y0);
+  let t = '';
+  (ticks || []).forEach((tk, i) => {
+    const y = y0 + (1 - tk.p) * (y1 - y0), x = cx + th - (th - bh) * (y - y0) / (y1 - y0);
+    t += `<line class="vtick" data-t="${i}" x1="${x + 8}" y1="${y}" x2="${x + 18}" y2="${y}"/><text class="vlab" data-t="${i}" x="${x + 24}" y="${y + 4}">${tk.label}</text>`;
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><defs><clipPath id="${id}"><path d="${path}"/></clipPath></defs>
+    <path class="vin" d="${path}"/><g clip-path="url(#${id})"><g class="vwater" style="transform:translateY(${yOf(o.p)}px)"><path class="wave" d="${wave}"/></g></g>
+    <path class="vglass" d="${path}"/><path d="M${cx - th + 14} ${y0 + 16}l${(th - bh) * .3} ${Math.min(46, (y1 - y0) * .25)}" style="stroke:var(--text-secondary);stroke-width:2;stroke-linecap:round;opacity:.45"/>${t}</svg>`;
+  return {
+    set(p) { el.querySelector('.vwater').style.transform = `translateY(${yOf(p)}px)`; },
+    ticks(states) {
+      states.forEach((d, i) => el.querySelectorAll(`[data-t="${i}"]`).forEach(n => {
+        n.classList.toggle('done', d);
+        if (n.tagName === 'text') n.textContent = ticks[i].label + (d ? ' ✓' : '');
+      }));
+    }
+  };
+}
+
+// ---------- головний ----------
+// Модель — як у застосунку (GoalBlock): ціль частини доби своя, випите в ній — за часом порцій,
+// закрито — від ⌈90 %⌉ цілі; «ще N мл» — недобір до цієї межі, вгору до 50.
+const GOAL = 2000, WAKE = 450, SLEEP = 1380, NOW = 850; // підйом 07:30, відбій 23:00, зараз 14:10
+const BL = [
+  { name: 'Ранок', from: 0, to: 720, start: WAKE, endM: 720, t: 670, end: '12:00' },
+  { name: 'День', from: 720, to: 1020, start: 720, endM: 1020, t: 660, end: '17:00' },
+  { name: 'Вечір', from: 1020, to: 1440, start: 1020, endM: SLEEP, t: 670, end: '23:00' },
+];
+const TODAY = [['08:10', 250], ['11:05', 500], ['13:20', 250]];
+const ceil50 = n => Math.ceil(n / 50) * 50;
+const mins = t => +t.slice(0, 2) * 60 + +t.slice(3);
+function blocks(por) {
+  return BL.map(b => {
+    const d = por.filter(p => { const m = mins(p[0]); return m >= b.from && m < b.to; }).reduce((a, p) => a + p[1], 0);
+    const need = Math.ceil(b.t * .9);
+    return { ...b, d, ok: d >= need, left: Math.max(0, ceil50(need - d)), state: NOW >= b.endM ? 'past' : NOW >= b.start ? 'cur' : 'fut' };
+  });
+}
+function leftText(bs, ml) {
+  if (ml >= GOAL) return 'Норму закрито ✓';
+  const c = bs.find(b => b.state === 'cur');
+  return !c ? '' : c.ok ? `${c.name} закрито ✓` : `ще ${fmt(c.left)} мл до ${c.end}`;
+}
+
+// A «Три смуги»: смуга — ціль частини, пунктир — недобір до 90 %, риска — межа «закрито».
+function heroBars(el, title) {
+  el.innerHTML = `<div class="card evb">${title ? `<div class="hd"><span class="h3">${title}</span><span class="c12">сьогодні</span></div>` : ''}${BL.map((b, i) =>
+    `<div class="evr" data-r="${i}"><div class="evl"><b>${b.name}</b><span>до ${b.end}</span></div><div class="evt"><i class="f"></i><i class="gap"></i><i class="th"></i></div><div class="evv"></div></div>`).join('')}</div>`;
+  return bs => bs.forEach((b, i) => {
+    const r = $(`[data-r="${i}"]`, el), p = Math.min(1, b.d / b.t), go = b.state === 'cur' && !b.ok;
+    r.className = `evr ${b.state}`;
+    $('.f', r).style.width = p * 100 + '%';
+    const g = $('.gap', r); g.style.display = go ? '' : 'none';
+    if (go) { g.style.left = p * 100 + '%'; g.style.width = Math.max(0, 90 - p * 100) + '%'; }
+    $('.th', r).style.display = b.state === 'cur' ? '' : 'none';
+    const v = $('.evv', r);
+    v.className = 'evv ' + (b.ok ? 'ok' : go ? 'go' : '');
+    v.textContent = b.ok ? `✓ ${fmt(b.d)}` : go ? `ще ${fmt(b.left)}` : b.state === 'fut' ? `ціль ${fmt(b.t)}` : `${fmt(b.d)} / ${fmt(b.t)}`;
+  });
+}
+
+// B «Стрічка доби»: по горизонталі — години від підйому до відбою, стовпчик — частина доби.
+function heroStrip(el) {
+  const W = 354, top = 24, base = 146, H = base - top, x = m => (m - WAKE) / (SLEEP - WAKE) * W, id = 'st' + (uid++);
+  el.innerHTML = `<svg class="strip" viewBox="0 0 354 186" width="354" height="186"></svg>`;
+  return (bs, por) => {
+    let s = '';
+    bs.forEach((b, i) => {
+      const x0 = x(b.start) + (i ? 2 : 0), x1 = x(b.endM) - (i < 2 ? 2 : 0), w = x1 - x0, fh = Math.min(1, b.d / b.t) * H;
+      s += `<clipPath id="${id}${i}"><rect x="${x0}" y="${top}" width="${w}" height="${H}" rx="10"/></clipPath>
+        <rect class="tr" x="${x0}" y="${top}" width="${w}" height="${H}" rx="10"/>
+        <g clip-path="url(#${id}${i})"><rect class="fl" x="${x0}" y="${base - fh}" width="${w}" height="${fh}"/>${fh > 0 ? `<line class="lv" x1="${x0}" x2="${x1}" y1="${base - fh + 1.5}" y2="${base - fh + 1.5}"/>` : ''}</g>
+        <text class="${b.state === 'fut' ? '' : 'b'}" x="${x0 + 2}" y="13">${b.name}${b.ok ? ' ✓' : ''}</text>`;
+      if (b.state === 'cur' && !b.ok) {
+        const ty = base - .9 * H, room = base - fh - ty;
+        s += `<line class="tl" x1="${x0 + 8}" x2="${x1 - 8}" y1="${ty}" y2="${ty}"/>
+          <text class="b" x="${x1 - 8}" y="${room > 22 ? ty + room / 2 + 4 : ty - 6}" text-anchor="end">ще ${fmt(b.left)}</text>`;
+      }
+    });
+    por.forEach(p => { const m = mins(p[0]); if (m >= WAKE) s += `<circle class="pd" cx="${x(m)}" cy="${base + 12}" r="${2.5 + p[1] / 250 * 1.5}"/>`; });
+    const nx = x(NOW);
+    s += `<line class="nl" x1="${nx}" x2="${nx}" y1="${top - 4}" y2="${base + 20}"/>`;
+    [[WAKE, '07:30', 'start'], [720, '12:00', 'middle'], [1020, '17:00', 'middle'], [SLEEP, '23:00', 'end']]
+      .forEach(([m, t, a]) => s += `<text x="${x(m)}" y="${base + 36}" text-anchor="${a}">${t}</text>`);
+    s += `<text class="now" x="${nx}" y="${base + 36}" text-anchor="middle">14:10</text>`;
+    $('svg', el).innerHTML = s;
+  };
+}
+
+// C «Циферблат»: коло — доба від підйому до відбою, дуга — частина доби, крапка — зараз.
+function heroDial(el) {
+  const C = 160, R = 116, ang = m => (m - WAKE) / (SLEEP - WAKE) * 360;
+  const pt = (r, a) => [C + r * Math.sin(a * Math.PI / 180), C - r * Math.cos(a * Math.PI / 180)];
+  const arc = (a0, a1) => { const [x0, y0] = pt(R, a0), [x1, y1] = pt(R, a1); return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${R} ${R} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; };
+  el.innerHTML = `<div class="dial"><svg viewBox="0 0 320 320" width="320" height="320"></svg><div class="in">
+      <div class="rc" style="align-items:baseline;gap:6px"><span class="num" data-dml style="font-size:52px;line-height:1"></span><span class="h3" style="color:var(--text-secondary)">мл</span></div>
+      <div class="c12" data-dof style="margin-top:6px"></div><div data-dleft style="margin-top:14px;font-size:15px;font-weight:600"></div></div></div>
+    <div class="sp8"></div><div class="legend3" data-dleg></div>`;
+  return (bs, por, ml) => {
+    let s = '';
+    bs.forEach(b => {
+      const a0 = ang(b.start) + 7, a1 = ang(b.endM) - 7, p = Math.min(1, b.d / b.t);
+      s += `<path class="tr" d="${arc(a0, a1)}"/>`;
+      if (p > 0) s += `<path class="fl" d="${arc(a0, a0 + Math.max(.5, (a1 - a0) * p))}"/>`;
+    });
+    [[WAKE, '07:30'], [720, '12:00'], [1020, '17:00']].forEach(([m, t]) => { const [lx, ly] = pt(R + 26, ang(m)); s += `<text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="middle">${t}</text>`; });
+    const [nx, ny] = pt(R, ang(NOW));
+    s += `<circle cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="7" style="fill:var(--text-primary);stroke:var(--bg);stroke-width:3"/>`;
+    $('svg', el).innerHTML = s;
+    $('[data-dml]', el).textContent = fmt(ml);
+    $('[data-dof]', el).textContent = `із ${fmt(GOAL)} · ${Math.round(ml / GOAL * 100)} %`;
+    $('[data-dleft]', el).textContent = leftText(bs, ml);
+    $('[data-dleg]', el).innerHTML = bs.map(b => b.state === 'fut' ? `<span>${b.name}</span>` : `<b>${b.name}${b.ok ? ' ✓' : ''}</b>`).join('');
+  };
+}
+
+function initHome(f, kind) {
+  const st = { sel: 250, por: TODAY.map(p => [...p]), added: 0 };
+  const total = () => st.por.reduce((a, p) => a + p[1], 0);
+  if (kind === 'dial') $('[data-numblock]', f).style.display = 'none';
+  const hero = { bars: heroBars, strip: heroStrip, dial: heroDial }[kind]($('[data-hero]', f));
+  const toast = $('[data-toast]', f); let tt;
+  function setQ(k, ok, sub) {
+    const q = $(`[data-q="${k}"]`, f); if (!q) return;
+    q.classList.toggle('ok', ok); $('.qc', q).classList.toggle('ok', ok); $('[data-qs]', q).textContent = sub;
+  }
+  function render() {
+    const ml = total();
+    $('[data-ml]', f).textContent = fmt(ml);
+    $('[data-of]', f).textContent = `із ${fmt(GOAL)} · ${Math.round(ml / GOAL * 100)} %`;
+    hero(blocks(st.por), st.por, ml);
+    const addLabel = $('[data-add] span', f); if (addLabel) addLabel.textContent = `Додати ${fmt(st.sel)} мл`;
+    const glasses = st.por.filter(p => p[1] >= 200).length;
+    setQ('goal', ml >= GOAL, `${fmt(Math.min(ml, GOAL))} / ${fmt(GOAL)} мл`);
+    setQ('glasses', glasses >= 4, `${Math.min(glasses, 4)} / 4`);
+    setQ('week', ml >= GOAL, ml >= GOAL ? '5 / 5' : '4 / 5');
+    $$('[data-wdots] i', f)[4].classList.toggle('on', ml >= GOAL);
+    $('[data-qcount]', f).textContent = `${1 + (ml >= GOAL) + (glasses >= 4)} з 3`;
+    $('[data-surprise]', f).classList.toggle('ok', st.added > 0);
+    $('[data-pcount]', f).textContent = st.por.length;
+    $('[data-portions]', f).innerHTML = st.por.map((p, i) => [p, i]).reverse().map(([p, i]) =>
+      `<div class="li por" data-i="${i}"><span class="num" style="width:58px;font-size:15px;font-weight:600;letter-spacing:0">${p[0]}</span><span class="t">${fmt(p[1])} мл</span><span class="v">${i === 0 ? 'ранкова склянка' : ''}</span><button class="del">Видалити</button></div>`).join('');
+  }
+  const openOther = () => $('[data-custom]').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  function add(ml) {
+    st.added++;
+    const m = NOW + (st.added - 1) * 2;
+    st.por.push([`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`, ml]);
+    render();
+    $('[data-tt]', toast).textContent = `Додано ${fmt(ml)} мл`;
+    toast.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => toast.classList.remove('show'), 3500);
+  }
+  if (f.hasAttribute('data-onetap')) {
+    // Один тап: обʼєм — це і є кнопка; вибору й «Додати» немає.
+    $('[data-addzone]', f).innerHTML = `<div class="tap1"><button data-ml="200">200</button><button class="main" data-ml="250">${ic('plus')}250 мл</button><button data-ml="500">500</button><button data-other>Інше</button></div>`;
+    $('.tap1', f).addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      b.hasAttribute('data-other') ? openOther() : add(+b.dataset.ml);
+    });
+  } else {
+    $('[data-chips]', f).addEventListener('click', e => {
+      const c = e.target.closest('.chip'); if (!c) return;
+      if (c.hasAttribute('data-other')) { openOther(); return; }
+      st.sel = parseInt(c.textContent, 10); render();
+    });
+    $('[data-add]', f).addEventListener('click', () => add(st.sel));
+  }
+  $('[data-undo]', f).addEventListener('click', () => {
+    if (st.added > 0) { st.por.pop(); st.added--; render(); }
+    toast.classList.remove('show');
+  });
+  $('[data-portions]', f).addEventListener('click', e => {
+    const row = e.target.closest('.por'); if (!row) return;
+    if (e.target.closest('.del')) { st.por.splice(+row.dataset.i, 1); render(); return; }
+    const was = row.classList.contains('open');
+    $$('.por', f).forEach(r => r.classList.remove('open'));
+    row.classList.toggle('open', !was);
+  });
+  render();
+}
+
+// ---------- графіки статистики ----------
+const WD = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
+const WEEK = [2100, 2050, 2200, 2000, 2150, 2050, 1000];
+const NOVP = [80, 100, 100, 60, 100, 100, 40, 100, 100, 100, 70, 100, 100, 90, 30, 100, 100, 100, 100, 100, 100, 55, 100, 100, 100, 100, 100, 100, 50];
+const NOV = NOVP.map((p, i) => p >= 100 ? 2000 + ((i * 37) % 5) * 50 : p * 20);
+const YEAR = [1500, 1620, 1680, 1750, 1820, 1900, 2050, 2120, 1980, 1930, 1990, 2060];
+const YL = ['Г', 'С', 'Л', 'Б', 'К', 'Т', 'Ч', 'Л', 'С', 'В', 'Ж', 'Л'];
+function bars(svg, vals, labels, today) {
+  // Тонкі бари по центру своїх слотів: широкі сині бруски з'їли б більше 10 % екрана на акцент.
+  const W = 354, H = 170, top = 8, bot = 24, max = 2500, n = vals.length, slot = W / n;
+  const bw = Math.min(22, slot * .5), gy = top + (1 - GOAL / max) * (H - top - bot);
+  let s = '';
+  vals.forEach((v, i) => {
+    const h = Math.max(4, v / max * (H - top - bot)), x = i * slot + (slot - bw) / 2;
+    s += `<rect class="${v >= GOAL ? 'b1' : 'b0'}" x="${x}" y="${H - bot - h}" width="${bw}" height="${h}" rx="${Math.min(bw / 2, 6)}"/>`;
+    if (labels[i]) s += `<text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle" class="${i === today ? 'on' : ''}">${labels[i]}</text>`;
+  });
+  s += `<line class="gl" x1="0" x2="${W}" y1="${gy}" y2="${gy}"/>`;
+  svg.innerHTML = s;
+  svg.classList.toggle('thin', bw < 10); // у стовпчику вужчому за 10 pt штрих рябить — там суцільний синій
+}
+function initStats() {
+  const f = $('[data-stats]');
+  const P = {
+    w: () => { bars($('[data-bars]', f), WEEK, WD, 6); return [2090, 'у середньому за день · норма 6 днів із 6']; },
+    m: () => { bars($('[data-bars]', f), NOV, NOV.map((_, i) => [0, 7, 14, 21, 28].includes(i) ? String(i + 1) : ''), 28); return [Math.round(NOV.slice(0, 28).reduce((a, b) => a + b) / 28 / 10) * 10, 'у середньому за день · норма 21 день із 28']; },
+    y: () => { bars($('[data-bars]', f), YEAR, YL, 11); return [Math.round(YEAR.reduce((a, b) => a + b) / 12 / 10) * 10, 'у середньому за день · за 12 місяців']; },
+  };
+  const show = k => { const [a, c] = P[k](); $('[data-avg]', f).textContent = fmt(a); $('[data-avgcap]', f).textContent = c; };
+  $('[data-period]', f).addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) show(c.dataset.p); });
+  show('w');
+  const HEAT = [[2, 3, 1, 2, 1, 0], [2, 3, 2, 1, 2, 0], [3, 2, 1, 2, 1, 1], [2, 3, 2, 2, 1, 0], [2, 2, 1, 3, 2, 0], [1, 2, 3, 2, 2, 1], [0, 2, 3, 1, 2, 1]];
+  $('[data-heat]', f).innerHTML = '<span></span>' + ['06', '09', '12', '15', '18', '21'].map(h => `<span style="text-align:center">${h}</span>`).join('') +
+    HEAT.map((r, i) => `<span>${WD[i]}</span>` + r.map(l => `<i class="${l ? 'l' + l : ''}"></i>`).join('')).join('');
+}
+
+// ---------- календар ----------
+function initCalendar() {
+  const f = $('[data-calframe]'), box = $('[data-cal]', f);
+  let sel = 27;
+  const card = d => {
+    const p = NOVP[d - 1], ml = NOV[d - 1], wd = WD[(d + 5) % 7];
+    const met = p >= 100, fr = d === 22, today = d === 29;
+    const stt = today ? 'сьогодні, день триває' : fr ? 'заморожено — серія ціла' : met ? 'норму закрито' : `${p} % норми`;
+    const fills = met ? [1, 1, 1] : [Math.min(1, p / 40), Math.max(0, Math.min(1, (p - 35) / 35)), Math.max(0, (p - 70) / 30)];
+    return `<div class="rsb"><div class="h3">${wd}, ${d} листопада</div>${met ? `<span class="tag">${ic('check')}норма</span>` : fr ? `<span class="tag">${ic('snow')}заморозка</span>` : ''}</div>
+      <div class="rc" style="align-items:baseline;gap:6px;margin-top:12px"><span class="num" style="font-size:32px">${fmt(ml)}</span><span class="c12">мл · ${stt}</span></div>
+      <div class="sp16"></div><div class="ev">${['Ранок', 'День', 'Вечір'].map((n, i) => `<span>${n}</span><div class="bar"><i style="width:${fills[i] * 100}%"></i></div><span class="v ${fills[i] >= 1 ? 'ok' : ''}">${fills[i] >= 1 ? '✓' : Math.round(fills[i] * 100) + ' %'}</span>`).join('')}</div>`;
+  };
+  const draw = () => {
+    let s = WD.map(w => `<span class="wd">${w}</span>`).join('') + '<span></span>'.repeat(6);
+    for (let d = 1; d <= 30; d++) {
+      if (d > 29) { s += `<div class="dc fut">${d}</div>`; continue; }
+      const p = NOVP[d - 1], met = p >= 100, cls = ['dc', met && 'met', d === 29 && 'today', d === sel && 'sel'].filter(Boolean).join(' ');
+      const inner = d === 22 ? ic('snow') : d;
+      s += `<div class="${cls}" data-d="${d}"><svg class="r" viewBox="0 0 42 42"><circle class="tr" cx="21" cy="21" r="19.5"/><circle class="ac" cx="21" cy="21" r="19.5" pathLength="100" stroke-dasharray="${Math.min(p, 100)} 100"/></svg><span style="position:relative">${inner}</span></div>`;
+    }
+    box.innerHTML = s; $('[data-day]', f).innerHTML = card(sel);
+  };
+  box.addEventListener('click', e => { const c = e.target.closest('[data-d]'); if (c) { sel = +c.dataset.d; draw(); } });
+  draw();
+}
+
+// ---------- звіт: сім склянок ----------
+function initReport() {
+  // Вода в склянках — штрих і лінія рівня чорнилом: фактура, а не колір.
+  const svg = $('[data-week]'), RW = [2050, 2000, 2150, 2000, 2100, 2000, 1100];
+  const gw = 40, gap = (354 - 7 * gw) / 6, y0 = 34, y1 = 262, th = 20, bh = 15, cap = 2600;
+  let s = '';
+  RW.forEach((v, i) => {
+    const cx = i * (gw + gap) + gw / 2, id = 'rg' + i;
+    const path = `M${cx - th} ${y0}H${cx + th}L${cx + bh} ${y1 - 6}Q${cx + bh} ${y1} ${cx + bh - 6} ${y1}H${cx - bh + 6}Q${cx - bh} ${y1} ${cx - bh} ${y1 - 6}Z`;
+    const y = y0 + (1 - v / cap) * (y1 - y0);
+    s += `<clipPath id="${id}"><path d="${path}"/></clipPath><path d="${path}" style="fill:var(--surface)"/>
+      <g clip-path="url(#${id})"><rect x="${cx - th}" y="${y}" width="${th * 2}" height="${y1 - y + 2}" style="fill:var(--water-fill)"/><line x1="${cx - th}" x2="${cx + th}" y1="${y}" y2="${y}" style="stroke:var(--water);stroke-width:2.5"/></g>
+      <path class="rglass" d="${path}"/>
+      <text class="rval" x="${cx}" y="${y - 10}" text-anchor="middle">${(v / 1000).toFixed(1).replace('.', ',')}</text>
+      <text class="rlab" x="${cx}" y="${y1 + 24}" text-anchor="middle">${WD[i]}</text>`;
+    if (v < GOAL) s += `<use href="#i-snow" x="${cx - 10}" y="${y + 18}" width="20" height="20" style="fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round"/>`;
+  });
+  svg.innerHTML = s;
+}
+
+// ---------- досягнення ----------
+const ACH = [
+  ['drop', 'Перша крапля', '29 жовтня', 'u'], ['target', 'Ціль дня', '30 жовтня', 'u'], ['jug', 'Глечик', '12 листопада', 'u'],
+  ['calok', '3 дні поспіль', '2 листопада', 'u'], ['star', 'Тиждень поспіль', '23 листопада', 'u'], ['repeat', 'Знову в ритмі', '16 листопада', 'u'],
+  ['bucket', 'Відро', '12,4 / 20 л', 'p', 62], ['mount', 'Два тижні', '12 / 14 днів', 'p', 86], ['sunrise', 'Добрий ранок', '8 / 12 днів', 'p', 67],
+  ['bottle', 'Великий ковток', 'літр за раз', 'l'], ['waves', 'Акваріум', '50 л загалом', 'l'], ['help', '???', 'таємне', 's'],
+];
+function initAch() {
+  $('[data-agrid]').innerHTML = ACH.map(([i, t, c, s, p]) =>
+    `<div class="at"><div class="bdg ${s === 'u' ? '' : s === 'p' ? 'l' : s}">${s === 'p' ? `<svg class="ring" viewBox="0 0 72 72"><circle cx="36" cy="36" r="34.5" pathLength="100" stroke-dasharray="${p} 100"/></svg>` : ''}${ic(i)}</div><div class="h">${t}</div><div class="c12">${c}</div></div>`).join('');
+}
+
+// ---------- решта кадрів ----------
+function initRest() {
+  // «Інше»
+  (() => {
+    const f = $('[data-custom]'); let v = 350;
+    const mini = vessel($('[data-mini]', f), { w: 140, h: 170, cx: 70, y0: 8, y1: 162, th: 52, bh: 42, r: 10, p: v / 500 });
+    const r = () => {
+      $('[data-cv]', f).textContent = fmt(v); $('[data-cadd] span', f).textContent = `Додати ${fmt(v)} мл`; mini.set(v / 500);
+      $$('[data-cchips] .chip', f).forEach(c => c.classList.toggle('on', +c.textContent === v));
+    };
+    $$('[data-step]', f).forEach(b => b.addEventListener('click', () => { v = Math.max(50, Math.min(2000, v + +b.dataset.step)); r(); }));
+    $('[data-cchips]', f).addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) { v = +c.textContent; r(); } });
+    r();
+  })();
+  // «Ранкова склянка»
+  (() => {
+    // Повна склянка — не до краю (0,88 висоти): так вона читається як склянка, а синього на екрані менше.
+    const f = $('[data-glass]'), cap = 300, FULL = .88; let fr = 1;
+    const g = vessel($('[data-gv]', f), { w: 170, h: 220, cx: 85, y0: 8, y1: 212, th: 60, bh: 47, r: 14, p: fr * FULL });
+    const r = () => { g.set(fr * FULL); $('[data-gadd] span', f).textContent = `Записати ${fmt(cap * fr)} мл`; $$('[data-gchips] .chip', f).forEach(c => c.classList.toggle('on', +c.dataset.f === fr)); };
+    $('[data-gchips]', f).addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) { fr = +c.dataset.f; r(); } });
+    $('[data-gv]', f).addEventListener('click', e => {
+      const rc = e.currentTarget.querySelector('svg').getBoundingClientRect();
+      const p = (212 - (e.clientY - rc.top) / rc.height * 220) / (204 * FULL);
+      fr = Math.max(.25, Math.min(1, Math.round(p * 4) / 4)); r();
+    });
+    r();
+  })();
+  // Лінійка ваги
+  (() => {
+    const svg = $('[data-ruler]'); let w = 68; const W = 402, step = 10;
+    const r = () => {
+      let s = '';
+      for (let i = -21; i <= 21; i++) {
+        const val = w + i, x = W / 2 + i * step, long = val % 5 === 0;
+        s += i === 0 ? `<line class="mid" x1="${x}" x2="${x}" y1="2" y2="50"/>` : `<line x1="${x}" x2="${x}" y1="${long ? 12 : 22}" y2="44"/>`;
+        if (val % 10 === 0 && i !== 0) s += `<text x="${x}" y="62" text-anchor="middle">${val}</text>`;
+      }
+      svg.innerHTML = s; $('[data-weight]').textContent = w;
+    };
+    svg.addEventListener('click', e => { const rc = svg.getBoundingClientRect(); w = Math.max(30, Math.min(200, w + Math.round(((e.clientX - rc.left) / rc.width * W - W / 2) / step))); r(); });
+    r();
+  })();
+  // Норма ±50
+  (() => {
+    let n = 2100; const base = 2100;
+    $$('[data-norm]').forEach(b => b.addEventListener('click', () => {
+      n = Math.max(1000, Math.min(5000, n + +b.dataset.norm)); $('[data-normv]').textContent = fmt(n);
+      const d = n - base; $('[data-normnote]').textContent = d === 0 ? 'Точно за розрахунком' : `${d > 0 ? '+' : '−'}${fmt(Math.abs(d))} мл від розрахунку`;
+    }));
+  })();
+  // Денна мета в налаштуваннях
+  (() => {
+    const s = $('[data-goalstep]'); let g = 2000; const [mi, pl] = $$('.ib', s);
+    const r = () => $('b', s).textContent = `${fmt(g)} мл`;
+    mi.addEventListener('click', () => { g = Math.max(1000, g - 50); r(); }); pl.addEventListener('click', () => { g = Math.min(5000, g + 50); r(); });
+  })();
+  // Історія «Знань»
+  (() => {
+    const f = $('[data-story]'), sl = $$('.slide', f), sg = $$('[data-segs] i', f); let k = 0;
+    $('[data-drops]', f).innerHTML = Array.from({ length: 50 }, (_, i) => i === 49
+      ? `<svg viewBox="0 0 24 24"><path d="M12 2.8c3.7 4.3 6.6 7.7 6.6 11.3a6.6 6.6 0 0 1-13.2 0c0-3.6 2.9-7 6.6-11.3Z" style="fill:none;stroke:var(--text-secondary);stroke-width:1.3;stroke-dasharray:2 2.4"/></svg>`
+      : `<svg viewBox="0 0 24 24"><path d="M12 2.8c3.7 4.3 6.6 7.7 6.6 11.3a6.6 6.6 0 0 1-13.2 0c0-3.6 2.9-7 6.6-11.3Z" style="fill:var(--water-fill);stroke:var(--ink);stroke-width:1.3"/></svg>`).join('');
+    $('.fixed', f).addEventListener('click', e => {
+      if (e.target.closest('.ib,.btn')) return;
+      k = (k + 1) % sl.length; sl.forEach((s, i) => s.classList.toggle('on', i === k)); sg.forEach((s, i) => s.classList.toggle('on', i <= k));
+    });
+  })();
+  // Вікторина
+  (() => {
+    const fl = $('[data-flip]');
+    $$('[data-ans]').forEach(b => b.addEventListener('click', () => { $$('[data-ans]').forEach(x => x.classList.toggle('on', x === b)); fl.classList.add('on'); }));
+    fl.addEventListener('click', () => { fl.classList.toggle('on'); if (!fl.classList.contains('on')) $$('[data-ans]').forEach(x => x.classList.remove('on')); });
+  })();
+  // Вибір на шляху рівнів
+  (() => {
+    const cap = { 'Заморозка': 'Пропущений день не обірве серію', 'Подвійний XP': 'Увесь XP до кінця дня — ×2' };
+    $('[data-choice]').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) $('[data-choicecap]').textContent = cap[c.textContent.trim()]; });
+  })();
+  // Віджет «Склянка»
+  (() => {
+    let ml = 1000; const wv = vessel($('[data-wv]'), { w: 56, h: 72, cx: 28, y0: 4, y1: 68, th: 22, bh: 17, r: 6, p: ml / GOAL });
+    $('[data-wadd]').addEventListener('click', () => { ml += 250; wv.set(ml / GOAL); $('[data-wml]').textContent = fmt(ml); });
+  })();
+  // Радіо
+  $$('[data-radio]').forEach(g => g.addEventListener('click', e => { const li = e.target.closest('.li'); if (li) $$('.rd', g).forEach(r => r.classList.toggle('on', li.contains(r))); }));
+}
+
+// ---------- зерно паперу ----------
+// Рисуємо раз у canvas і віддаємо як фонову плитку: SVG-шум із feTurbulence перераховувався б на кожному кадрі
+// прокрутки. Зерно — темні й світлі цятки з прозорістю, тож працює і на світлому папері, і на інверсних блоках.
+// Генератор із зерном — щоб фактура не мінялась від перезавантаження.
+(function grain() {
+  const N = 240, c = document.createElement('canvas'); c.width = c.height = N;
+  const g = c.getContext('2d'), d = g.createImageData(N, N), px = d.data;
+  let seed = 20261130; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < px.length; i += 4) {
+    const r = rnd();
+    if (r < .22) px[i + 3] = 16 + rnd() * 40;
+    else if (r > .86) { px[i] = px[i + 1] = px[i + 2] = 255; px[i + 3] = 12 + rnd() * 34; }
+  }
+  g.putImageData(d, 0, 0);
+  // Волокна: рідкі короткі штрихи — те, що відрізняє папір від шуму екрана.
+  for (let k = 0; k < 70; k++) {
+    const x = rnd() * N, y = rnd() * N, a = rnd() * Math.PI, l = 3 + rnd() * 9;
+    g.strokeStyle = rnd() < .5 ? `rgba(0,0,0,${.05 + rnd() * .07})` : `rgba(255,255,255,${.05 + rnd() * .08})`;
+    g.lineWidth = .8; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+  }
+  document.documentElement.style.setProperty('--grain', `url(${c.toDataURL()})`);
+})();
+
+// ---------- збирання ----------
+expandIcons();
+chrome();
+// «Нижче» й відкинуті варіанти A, B — копії розмітки погодженого «Циферблата»; різниться лише герой.
+const homeSrc = $('[data-home="dial"]:not([data-scrolled])'), homeDst = $('[data-home][data-scrolled]');
+$$('[data-home]').forEach(f => { if (f !== homeSrc) f.innerHTML = homeSrc.innerHTML; });
+$$('[data-home]').forEach(f => initHome(f, f.dataset.home));
+heroBars($('[data-evstats]'), 'Рівномірність')(blocks(TODAY));
+initStats(); initCalendar(); initReport(); initAch(); initRest();
+requestAnimationFrame(() => { const scr = $('.scr', homeDst); scr.scrollTop = $('.below', homeDst).offsetTop - 4; });
+
+// Загальні контроли: чипи — один вибір у групі, тумблери, нижня панель.
+document.addEventListener('click', e => {
+  const chip = e.target.closest('.chips .chip');
+  if (chip && !chip.hasAttribute('data-other')) $$('.chip', chip.parentElement).forEach(c => c.classList.toggle('on', c === chip));
+  const tg = e.target.closest('.tg'); if (tg) tg.classList.toggle('on');
+  const go = e.target.closest('[data-go]'); if (go) document.getElementById(go.dataset.go).scrollIntoView({ behavior: 'smooth' });
+});
+$('[data-ctl=theme]').addEventListener('click', e => { const b = e.target.closest('button'); if (b) applyTheme(b.dataset.v); });
+$('[data-themechips]').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) applyTheme(b.dataset.v); });
+$('[data-ctl=font]').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.body.style.setProperty('--font', `'${b.dataset.v}'`); syncSeg('[data-ctl=font]', b.dataset.v); });
+$('[data-ctl=grain]').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.body.classList.toggle('no-grain', b.dataset.v === 'off'); syncSeg('[data-ctl=grain]', b.dataset.v); });
+applyTheme('light');
+</script>
+</body>
+</html>

@@ -88,7 +88,8 @@ private struct WidgetTheme: ViewModifier {
     @Environment(\.widgetRenderingMode) private var renderingMode
 
     func body(content: Content) -> some View {
-        let theme: WTTheme = renderingMode == .accented ? .tinted : scheme == .dark ? .dark : .light
+        // Дизайн — з останнього знімка (`SnapshotTimeline` ставить `WTDesign.active` до малювання, WAT-70).
+        let theme: WTTheme = renderingMode == .accented ? .tinted : .make(WTDesign.active, dark: scheme == .dark)
         return content.environment(\.wtTheme, theme)
     }
 }
@@ -194,7 +195,7 @@ struct PortionLabel: View {
             .font(WTFont.text(fontSize, .heavy))
             .lineLimit(1)
             .minimumScaleFactor(0.7)
-            .foregroundStyle(prominent ? Color.white : theme.textButton)
+            .foregroundStyle(prominent ? (theme.isTinted ? Color.white : theme.onAccent) : theme.textButton)
             .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
             .background {
                 // Акцентне — лише тло: інакше в тонованому режимі текст і тло ставали одного кольору відтінку.
@@ -276,7 +277,7 @@ struct CheckBadge: View {
             } else {
                 Circle().fill(WTColor.success)
             }
-            WTIcons.check(color: .white, size: size * 0.48)
+            WTIcons.check(color: theme.isTinted ? .white : WTColor.onInk, size: size * 0.48)
         }
         .frame(width: size, height: size)
         .widgetAccentable()

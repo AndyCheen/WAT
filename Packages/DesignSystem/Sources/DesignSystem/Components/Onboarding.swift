@@ -7,7 +7,10 @@ import SwiftUI
 
 public extension WTTheme {
     /// Тло вибраного варіанта — світлий відтінок акценту; у темній темі — глибокий синій, а не «світіння».
-    var choiceSelectedFill: Color { isDark ? Color(hex: "#14263f") : Color(hex: "#eef7ff") }
+    var choiceSelectedFill: Color {
+        guard design == .classic else { return chip }
+        return isDark ? Color(hex: "#14263f") : Color(hex: "#eef7ff")
+    }
 }
 
 // MARK: - Позначки
@@ -139,7 +142,7 @@ public struct WTChoiceRow: View {
                         .strokeBorder(isSelected ? theme.accent : theme.dotOff, lineWidth: 2)
                     if isSelected {
                         Circle().fill(theme.accent)
-                        WTIcons.check(color: .white, size: 11)
+                        WTIcons.check(color: theme.onAccent, size: 11)
                     }
                 }
                 .frame(width: 24, height: 24)
@@ -184,7 +187,7 @@ public struct WTChoiceChip: View {
         Button(action: action) {
             Text(title)
                 .font(WTFont.text(15, .heavy))
-                .foregroundStyle(isSelected ? .white : theme.textButton)
+                .foregroundStyle(isSelected ? theme.onAccent : theme.textButton)
                 .padding(.horizontal, 16)
                 .frame(height: 42)
                 .background(isSelected ? theme.accent : theme.chip, in: Capsule())
@@ -235,7 +238,7 @@ public struct WTSegmentRow: View {
                     Button { onSelect(index) } label: {
                         Text(option)
                             .font(WTFont.text(15, .heavy))
-                            .foregroundStyle(index == selection ? .white : theme.textButton)
+                            .foregroundStyle(index == selection ? theme.onAccent : theme.textButton)
                             .frame(maxWidth: .infinity, minHeight: 42)
                             .background(index == selection ? theme.accent : .clear,
                                         in: RoundedRectangle(cornerRadius: 11, style: .continuous))
@@ -1068,7 +1071,7 @@ public struct WTLockScreenPreview: View {
                     ForEach(Array(actions.enumerated()), id: \.offset) { index, action in
                         Text(action)
                             .font(WTFont.text(13, .heavy))
-                            .foregroundStyle(index == 0 ? .white : theme.textButton)
+                            .foregroundStyle(index == 0 ? theme.onAccent : theme.textButton)
                             .frame(maxWidth: .infinity, minHeight: 32)
                             .background(index == 0 ? theme.accent : theme.chip,
                                         in: RoundedRectangle(cornerRadius: 10, style: .continuous))

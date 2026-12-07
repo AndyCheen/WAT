@@ -5,6 +5,7 @@ import Persistence
 import Hydration
 import Gamification
 import Notifications
+import DesignSystem
 
 /// Сторінки режиму розробника — одна навігаційна гілка в `AppRoute`.
 public enum DeveloperPage: Hashable, Sendable {
@@ -17,6 +18,11 @@ public enum DeveloperPage: Hashable, Sendable {
 @Observable
 final class DeveloperModel {
     let services: AppServices
+
+    /// Дизайн застосунку (WAT-70) — прямо з сервісів: зміна перебудовує все дерево, і модель разом із ним.
+    var design: WTDesign { services.design }
+
+    func setDesign(_ design: WTDesign) { services.setDesign(design) }
 
     private(set) var level: LevelProgress
     private(set) var streak: StreakSummary

@@ -121,6 +121,9 @@ public struct WTStoryBackground: View {
     public var body: some View {
         Group {
             switch style {
+            case .water where theme.deep != nil, .learnWater where theme.deep != nil:
+                // Нові дизайни (WAT-70): без градієнта — під білим текстом суцільне темне тло дизайну.
+                theme.waterDeep
             case .water:
                 LinearGradient(stops: [.init(color: theme.ringStart, location: 0), .init(color: theme.ringEnd, location: 0.7),
                                        .init(color: theme.waterDeep, location: 1)],

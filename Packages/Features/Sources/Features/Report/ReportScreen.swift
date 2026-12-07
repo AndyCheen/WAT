@@ -230,7 +230,7 @@ public struct ReportScreen: View {
         HStack(spacing: 12) {
             Group {
                 if row.reached {
-                    WTIcons.check(color: .white, size: 11).frame(width: 26, height: 26).background(WTColor.success, in: Circle())
+                    WTIcons.check(color: WTColor.onInk, size: 11).frame(width: 26, height: 26).background(WTColor.success, in: Circle())
                 } else {
                     Circle().stroke(theme.dotOff, lineWidth: 2).frame(width: 26, height: 26)
                 }

@@ -76,6 +76,11 @@ targets:
         UIAppFonts:
           - Fredoka.ttf
           - Nunito.ttf
+          # Дизайни «Монохром» і «Графіт» (WAT-70): Manrope — текст і цифри, Plex Mono — надрядки «Графіту».
+          - Manrope.ttf
+          - IBMPlexMono-Regular.ttf
+          - IBMPlexMono-Medium.ttf
+          - IBMPlexMono-SemiBold.ttf
         # Тапи по віджетах: watertracker://home|custom|stats|progress (`WidgetLink`).
         CFBundleURLTypes:
           - CFBundleURLName: $(APP_BUNDLE_ID)
@@ -140,6 +145,11 @@ targets:
         UIAppFonts:
           - Fredoka.ttf
           - Nunito.ttf
+          # Дизайни «Монохром» і «Графіт» (WAT-70): Manrope — текст і цифри, Plex Mono — надрядки «Графіту».
+          - Manrope.ttf
+          - IBMPlexMono-Regular.ttf
+          - IBMPlexMono-Medium.ttf
+          - IBMPlexMono-SemiBold.ttf
     settings:
       base:
         # iOS вимагає ідентифікатор розширення з префіксом застосунку.
