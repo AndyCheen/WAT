@@ -22,9 +22,7 @@ enum DeveloperPresenter {
     }
 
     /// «Пн, 26 жовтня».
-    static func day(_ day: DayKey) -> String {
-        "\(ReportFormat.weekdayShort(day.weekdayIndex)), \(day.day) \(ReportFormat.monthGenitive(day.month))"
-    }
+    static func day(_ day: DayKey) -> String { ReportFormat.dayTitle(day) }
 
     /// «сьогодні», «учора», «5 днів тому».
     static func dayDistance(_ day: DayKey, today: DayKey) -> String {

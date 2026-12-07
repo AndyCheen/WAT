@@ -17,6 +17,14 @@ enum QuestPresenter {
     /// «· ЩЕ 5 ДН.» — продовження підпису «ЦЬОГО ТИЖНЯ», приглушене. Разом із сьогоднішнім: у неділю — «ще 1 дн.».
     static func weekDaysLeft(_ days: Int) -> String { "· ЩЕ \(days) ДН." }
 
+    // Заголовки секцій нових дизайнів (WAT-73): звичайним регістром, лічильник — праворуч.
+    static let tasksTitle = "Завдання"
+    static let weekTitle = "Цього тижня"
+    /// «1 з 3» — виконані з видимих сьогодні.
+    static func doneOf(_ done: Int, _ total: Int) -> String { "\(done) з \(total)" }
+    /// «ще 5 дн.», в останній день — «останній день».
+    static func weekDaysLeftDetail(_ days: Int) -> String { days <= 1 ? "останній день" : "ще \(days) дн." }
+
     /// «Виконані · 2» / «Сховати».
     static func completedToggle(count: Int, showing: Bool) -> String { showing ? "Сховати" : "Виконані · \(count)" }
 
