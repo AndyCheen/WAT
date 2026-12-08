@@ -374,8 +374,7 @@ public struct WTPrizeDetail: View {
     }
 
     private var icon: some View {
-        Text(emoji)
-            .font(.system(size: 34))
+        WTGlyph(emoji, size: 34)
             .frame(width: 72, height: 72)
             .background(theme.prizeIconBg, in: Circle())
             .background {
@@ -401,7 +400,7 @@ public struct WTPrizeDetail: View {
                     // Кількість уже не актуальна — на її місці галочка «готово».
                     ZStack {
                         Circle().fill(WTColor.success)
-                        WTIcons.check(color: .white, size: 11)
+                        WTIcons.check(color: WTColor.onInk, size: 11)
                     }
                     .frame(width: 24, height: 24)
                     .overlay(Circle().stroke(theme.sheet, lineWidth: 2))
@@ -410,7 +409,7 @@ public struct WTPrizeDetail: View {
                 } else if count >= 2 {
                     Text("×\(count)")
                         .font(WTFont.text(12, .heavy))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(theme.onAccent)
                         .padding(.horizontal, 8)
                         .frame(height: 24)
                         .background(theme.accent, in: Capsule())
@@ -458,8 +457,7 @@ struct WTPrizeIcon: View {
     var isNew = false
 
     var body: some View {
-        Text(emoji)
-            .font(.system(size: emojiSize))
+        WTGlyph(emoji, size: emojiSize)
             .frame(width: size, height: size)
             .background(theme.prizeIconBg, in: RoundedRectangle(cornerRadius: WTRadius.control, style: .continuous))
             .overlay(alignment: .topTrailing) {

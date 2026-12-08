@@ -548,6 +548,9 @@ enum ReportFormat {
 
     static let weekdays = ["понеділок", "вівторок", "середа", "четвер", "пʼятниця", "субота", "неділя"]
     static func weekday(_ index: Int) -> String { weekdays[max(0, min(6, index))] }
+    /// «Пн, 26 жовтня» — шапка головного нових дизайнів (WAT-73) і дні режиму розробника.
+    static func dayTitle(_ day: DayKey) -> String { "\(weekdayShort(day.weekdayIndex)), \(day.day) \(monthGenitive(day.month))" }
+
     static func weekdayShort(_ index: Int) -> String { CalendarService.weekdayLabels[max(0, min(6, index))] }
 
     static func monthName(_ month: Int) -> String { CalendarService.monthNames[max(1, min(12, month)) - 1] }

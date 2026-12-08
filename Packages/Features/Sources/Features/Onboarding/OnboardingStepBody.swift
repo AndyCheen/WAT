@@ -12,6 +12,8 @@ struct OnboardingStepBody: View {
     private typealias P = OnboardingPresenter
 
     private var answers: OnboardingAnswers { model.draft.answers }
+    /// Нові дизайни (WAT-75): ілюстрація лише на вітанні й у «Нагадуваннях», на кроках — велике число.
+    private var isClassic: Bool { theme.design == .classic }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -26,7 +28,14 @@ struct OnboardingStepBody: View {
             case .day: question { day }
             case .rhythm: question { rhythm }
             case .glass: question { glass }
-            case .reminders: question { reminders }
+            case .reminders:
+                // Нові дизайни: вікно-рішення — ілюстрація над заголовком, як на вітанні.
+                if !isClassic {
+                    WTIllustration(.bell)
+                        .frame(maxWidth: .infinity, maxHeight: Self.illustrationHeight)
+                        .padding(.bottom, WTSpacing.overviewBlock)
+                }
+                question { reminders }
             case .done: done
             }
             Color.clear.frame(height: 1).id(Self.bottomAnchor)
@@ -36,6 +45,9 @@ struct OnboardingStepBody: View {
 
     /// Низ вмісту — сюди каркас докручує панель, коли крок розкрився (`OnboardingModel.expansion`).
     static let bottomAnchor = "onboarding.bottom"
+
+    /// Висота ілюстрації вітання й «Нагадувань» у нових дизайнах — близько 40 % кадру 874 pt.
+    static let illustrationHeight: CGFloat = 280
 
     private func question<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         Group {
@@ -49,7 +61,12 @@ struct OnboardingStepBody: View {
     @ViewBuilder
     private var hello: some View {
         if model.mode == .firstRun {
-            if design == .steps {
+            if !isClassic {
+                // 40 % висоти, як у макеті: інакше довгий заголовок і підпис ідуть під підвал.
+                WTIllustration(.welcome)
+                    .frame(maxWidth: .infinity, maxHeight: Self.illustrationHeight)
+                    .padding(.bottom, WTSpacing.overviewBlock)
+            } else if design == .steps {
                 WTLearnDrop(level: 0.62)
                     .environment(\.wtLearnInk, WTLearnInk.of(.plain, theme: theme))
                     .frame(width: 190)
@@ -66,18 +83,26 @@ struct OnboardingStepBody: View {
 
     // MARK: - Одиниці
 
+    @ViewBuilder
     private var units: some View {
-        VStack(spacing: 16) {
+        // Нові дизайни: ті самі рядки, що в «Налаштуваннях» → «Одиниці», — група з лініями між ними.
+        if isClassic { unitRows } else { WTSettingsGroup { unitRows } }
+    }
+
+    private var unitRows: some View {
+        VStack(spacing: isClassic ? 16 : 0) {
             WTSegmentRow(P.unitRows[0].title, options: P.unitRows[0].options,
                          selection: VolumeUnit.allCases.firstIndex(of: answers.volumeUnit) ?? 0,
                          current: current(\.volumeUnit, VolumeUnit.allCases), identifierPrefix: "onboarding.units.volume") {
                 model.draft.answers.volumeUnit = VolumeUnit.allCases[$0]
             }
+            if !isClassic { WTDivider() }
             WTSegmentRow(P.unitRows[1].title, options: P.unitRows[1].options,
                          selection: MassUnit.allCases.firstIndex(of: answers.massUnit) ?? 0,
                          current: current(\.massUnit, MassUnit.allCases), identifierPrefix: "onboarding.units.mass") {
                 model.draft.answers.massUnit = MassUnit.allCases[$0]
             }
+            if !isClassic { WTDivider() }
             WTSegmentRow(P.unitRows[2].title, options: P.unitRows[2].options,
                          selection: TimeFormat.allCases.firstIndex(of: answers.timeFormat) ?? 0,
                          current: current(\.timeFormat, TimeFormat.allCases), identifierPrefix: "onboarding.units.time") {
@@ -108,7 +133,7 @@ struct OnboardingStepBody: View {
         if answers.gender == .female {
             VStack(alignment: .leading, spacing: 10) {
                 Text(P.conditionQuestion)
-                    .font(WTFont.text(15, .heavy))
+                    .font(isClassic ? WTFont.text(15, .heavy) : WTFont.text(15, .semibold))
                     .foregroundStyle(theme.textPrimary)
                 WTFlowLayout(spacing: 8) {
                     ForEach(P.conditionOptions, id: \.id) { option in
@@ -124,7 +149,9 @@ struct OnboardingStepBody: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(theme.card, in: RoundedRectangle(cornerRadius: WTRadius.button, style: .continuous))
+            // У нових дизайнах `WTRadius.button` — пігулка, а картка з кількома рядками — `.group`.
+            .background(theme.card, in: RoundedRectangle(cornerRadius: isClassic ? WTRadius.button : WTRadius.card,
+                                                         style: .continuous))
             .wtShadow(.card)
             .transition(.opacity.combined(with: .move(edge: .top)))
         }
@@ -155,7 +182,22 @@ struct OnboardingStepBody: View {
     @ViewBuilder
     private var weight: some View {
         let value = model.weightValue
-        if design == .steps {
+        if !isClassic {
+            // Макет: «Лінійка замість степера: число — героїня екрана, синя риска — єдиний акцент».
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text("\(value)")
+                    .font(WTFont.number(76, .semibold))
+                    .foregroundStyle(theme.textPrimary)
+                    .contentTransition(.numericText())
+                    .accessibilityIdentifier("onboarding.weight.value")
+                Text(P.weightUnit(value, answers.massUnit))
+                    .font(WTFont.text(22, .semibold))
+                    .foregroundStyle(theme.textMuted)
+            }
+            .animation(WTAnimation.fade, value: value)
+            .frame(maxWidth: .infinity)
+            .padding(.top, WTSpacing.overviewBlock)
+        } else if design == .steps {
             HStack(spacing: 20) {
                 WTStepperButton("–", size: 46) { model.stepWeight(-1) }
                     .accessibilityLabel("Менше")
@@ -218,7 +260,7 @@ struct OnboardingStepBody: View {
 
     @ViewBuilder
     private var goal: some View {
-        if design == .steps { goalHero }
+        if !isClassic { designedGoalHero } else if design == .steps { goalHero }
         if model.offersGoalChoice {
             ForEach(P.goalOptions(baseline: model.baseline), id: \.id) { option in
                 WTChoiceRow(option.title, subtitle: option.subtitle,
@@ -238,6 +280,41 @@ struct OnboardingStepBody: View {
         WTGoalBreakdown(rows: model.goalParts.map(Self.breakdownRow))
         WTDisclaimer(P.goalDisclaimer)
             .accessibilityIdentifier("onboarding.goal.disclaimer")
+    }
+
+    /// Нові дизайни: число норми між двома обведеними ± (`.ib.lg` макета), без краплі.
+    private var designedGoalHero: some View {
+        let parts = P.goalParts(model.goalMl, answers.volumeUnit)
+        return VStack(spacing: 6) {
+            HStack {
+                WTOutlineIconButton(.minus, side: WTSpacing.fab) { model.stepGoal(-1) }
+                    .opacity(model.canAdjustGoal ? 1 : 0)
+                    .disabled(!model.canAdjustGoal)
+                    .accessibilityLabel("Менше")
+                    .accessibilityIdentifier("onboarding.goal.minus")
+                Spacer(minLength: 0)
+                Text(parts.number)
+                    .font(WTFont.number(64, .semibold))
+                    .foregroundStyle(theme.textPrimary)
+                    .contentTransition(.numericText())
+                    .animation(WTAnimation.fade, value: parts.number)
+                    .accessibilityIdentifier("onboarding.goal.value")
+                Spacer(minLength: 0)
+                WTOutlineIconButton(.plus, side: WTSpacing.fab) { model.stepGoal(1) }
+                    .opacity(model.canAdjustGoal ? 1 : 0)
+                    .disabled(!model.canAdjustGoal)
+                    .accessibilityLabel("Більше")
+                    .accessibilityIdentifier("onboarding.goal.plus")
+            }
+            HStack(spacing: 8) {
+                Text("\(parts.unit) · \(P.goalCaption)")
+                    .font(WTFont.text(14, .regular))
+                    .foregroundStyle(theme.textMuted)
+                if model.mode == .revisit && !model.offersGoalChoice { WTMarkPill(P.nowBadge) }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, WTSpacing.overviewBlock)
     }
 
     /// «Кроки»: крапля й число з ± — те, що «Сцена» показує вгорі.
@@ -284,7 +361,7 @@ struct OnboardingStepBody: View {
             WTSceneDayTrack(rows: OnboardingSceneArt.dayRows(answers, blocks: false), axis: OnboardingSceneArt.dayAxis)
                 .environment(\.wtLearnInk, WTLearnInk.of(.plain, theme: theme))
         }
-        WTCard {
+        WTSettingsGroup {
             VStack(spacing: 0) {
                 timeRow(.wake, weekend: false, glyph: "☀️", title: "Підйом", id: "wake")
                 WTDivider()
@@ -308,9 +385,12 @@ struct OnboardingStepBody: View {
         let schedule = weekend ? answers.week.weekend : answers.week.weekday
         let minutes = bound == .wake ? schedule.wakeMinutes : schedule.sleepMinutes
         return HStack(spacing: 12) {
-            Text(glyph).font(.system(size: 18)).accessibilityHidden(true)
+            // Нові дизайни: рядки групи без значків, як у «Налаштуваннях» макетів.
+            if isClassic { Text(glyph).font(.system(size: 18)).accessibilityHidden(true) }
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(WTFont.text(16, .bold)).foregroundStyle(theme.textPrimary)
+                Text(title)
+                    .font(isClassic ? WTFont.text(16, .bold) : WTFont.text(15, .medium))
+                    .foregroundStyle(theme.textPrimary)
                 timeMark(model.timeMark(bound, weekend: weekend), bound: bound, weekend: weekend, id: id)
             }
             Spacer(minLength: 8)
@@ -392,7 +472,7 @@ struct OnboardingStepBody: View {
 
     @ViewBuilder
     private var reminders: some View {
-        if design == .steps {
+        if isClassic && design == .steps {
             WTLockScreenPreview(time: P.lockTime, date: P.lockDate, appName: "WaterTracker", stamp: "зараз",
                                 title: P.previewTitle, message: P.previewBody(answers), actions: P.previewActions(answers))
                 .padding(14)
@@ -475,6 +555,32 @@ struct OnboardingHeader: View {
     let step: OnboardingStep
 
     var body: some View {
+        if theme.design != .classic { designed } else { classic }
+    }
+
+    /// Нові дизайни (WAT-75): номер кроку — над смугами, тож без надзаголовка; заголовок `.h1` (вікно-рішення
+    /// «Нагадування» — `.h1x`), підпис `.body`, усе від лівого краю.
+    private var designed: some View {
+        let large = step == .reminders
+        return VStack(alignment: .leading, spacing: 12) {
+            Text(header.title)
+                .font(WTFont.display(large ? 40 : 36, .bold))
+                .foregroundStyle(theme.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("onboarding.title.\(step.rawValue)")
+            if let subtitle = header.subtitle {
+                Text(subtitle)
+                    .font(WTFont.text(14, .regular))
+                    .lineSpacing(5)
+                    .foregroundStyle(theme.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var classic: some View {
         VStack(alignment: centered ? .center : .leading, spacing: 8) {
             if let kicker {
                 Text(kicker)
@@ -515,6 +621,40 @@ struct OnboardingFooter: View {
 
     var body: some View {
         let (primary, secondary) = actions
+        if theme.design != .classic {
+            designed(primary, secondary)
+        } else {
+            classic(primary, secondary)
+        }
+    }
+
+    /// Нові дизайни (WAT-75): простий «Далі» — темна кругла кнопка зі стрілкою праворуч (кількість питань уже в підписі вітання); рішення
+    /// («Так, нагадувати», «Готово») — темна пігулка й посилання під нею. «Пропустити» вітання — угорі, не тут.
+    @ViewBuilder
+    private func designed(_ primary: Action, _ secondary: Action?) -> some View {
+        let helloFirstRun = model.step == .hello && model.mode == .firstRun
+        if primary.id == "onboarding.next" && (secondary == nil || helloFirstRun) {
+            HStack(spacing: WTSpacing.todaySectionGap) {
+                Spacer(minLength: 0)
+                WTFab(.arrowForward, action: primary.run)
+                    .accessibilityLabel(primary.title)
+                    .accessibilityIdentifier(primary.id)
+            }
+            .padding(.top, WTSpacing.todaySectionGap)
+        } else {
+            VStack(spacing: 2) {
+                WTPrimaryButton(primary.title, action: primary.run)
+                    .accessibilityIdentifier(primary.id)
+                if let secondary {
+                    WTLinkButton(secondary.title, isMuted: secondary.quiet, action: secondary.run)
+                        .accessibilityIdentifier(secondary.id)
+                }
+            }
+            .padding(.top, WTSpacing.todaySectionGap)
+        }
+    }
+
+    private func classic(_ primary: Action, _ secondary: Action?) -> some View {
         VStack(spacing: 2) {
             WTPrimaryButton(primary.title, action: primary.run)
                 .accessibilityIdentifier(primary.id)
@@ -553,7 +693,7 @@ struct OnboardingFooter: View {
         case .done:
             if model.mode == .firstRun {
                 return (Action(title: P.finish, id: "onboarding.finish", run: { model.finish() }),
-                        Action(title: "📖 \(P.howTo)", id: "onboarding.learn", quiet: false, run: { model.finish(.learn) }))
+                        Action(title: theme.design == .classic ? "📖 \(P.howTo)" : P.howTo, id: "onboarding.learn", quiet: false, run: { model.finish(.learn) }))
             }
             return model.changes.isEmpty
                 ? (Action(title: P.ready, id: "onboarding.save", run: model.save), nil)

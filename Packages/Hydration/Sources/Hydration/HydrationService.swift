@@ -264,6 +264,22 @@ public final class HydrationService {
         profiles.resetPresets(place)
     }
 
+    // MARK: - Обрана порція (WAT-73)
+
+    /// Який чип порції обрано на головному нових дизайнів. Звідти кнопка «Додати» бере обʼєм, тож вибір
+    /// запамʼятовується між запусками. Типово — середня кнопка: з 200 · 250 · 500 це звична склянка.
+    public func selectedPortionIndex() -> Int {
+        let count = quickAddAmounts().count
+        guard count > 0 else { return 0 }
+        return profile.selectedPortionIndex.map { min(max(0, $0), count - 1) } ?? count / 2
+    }
+
+    public func selectPortion(at index: Int) {
+        guard profile.selectedPortionIndex != index else { return }
+        profile.selectedPortionIndex = index
+        profiles.save()
+    }
+
     // MARK: - Шторка «Інше» (WAT-45)
 
     /// З чого відкривається шторка: останній доданий через неї об'єм, а вперше — 300 мл.

@@ -65,14 +65,16 @@ public extension WTTheme {
     /// мав контраст 2,3–2,9 : 1 там, де стоять назва й опис. Тож світла вода глибшає до тих самих синіх, що в темній
     /// темі: верх — світлий, як кільце, від 40 % висоти — глибина (рішення від 20.10.2026, SPEC-ACHIEVEMENTS §8.8).
     var celebrationWater: [Gradient.Stop] {
-        isDark
+        // Нові дизайни (WAT-70) — без градієнтів: суцільне темне тло під білим текстом.
+        if let deep { return [.init(color: deep, location: 0), .init(color: deep, location: 1)] }
+        return isDark
             ? [.init(color: ringEnd, location: 0), .init(color: waterDeep, location: 1)]
             : [.init(color: ringEnd, location: 0), .init(color: WTTheme.dark.ringEnd, location: 0.4),
                .init(color: WTTheme.dark.waterDeep, location: 1)]
     }
 
     /// Текст на білій кнопці: найглибша вода — контраст 6,5 : 1 на білому в обох темах.
-    var celebrationInk: Color { WTTheme.dark.waterDeep }
+    var celebrationInk: Color { deep ?? WTTheme.dark.waterDeep }
 }
 
 /// Вікно на весь екран. Сторінки гортає саме: «Далі» на не останній, на останній — `finishTitle`
@@ -328,7 +330,7 @@ private struct WTCelebrationPageView: View {
                     .font(WTFont.number(60, .bold))
                     .foregroundStyle(Color.white.opacity(0.9))
             } else {
-                Text(face).font(.system(size: 76))
+                WTGlyph(face, size: 76, color: .white)
             }
         }
         .frame(width: 164, height: 164)
@@ -345,8 +347,7 @@ private struct WTCelebrationPageView: View {
         let columns = Array(repeating: GridItem(.fixed(52), spacing: 10), count: min(5, page.grid.count))
         return LazyVGrid(columns: columns, spacing: 10) {
             ForEach(Array(page.grid.enumerated()), id: \.offset) { _, emoji in
-                Text(emoji)
-                    .font(.system(size: 28))
+                WTGlyph(emoji, size: 28, color: .white)
                     .frame(width: 52, height: 52)
                     .background(Color.white.opacity(0.16), in: Circle())
                     .overlay(Circle().strokeBorder(Color.white.opacity(0.45), lineWidth: 1.5))

@@ -239,6 +239,73 @@ public enum WidgetPresenter {
     /// «80 XP до 8».
     public static func xpLeft(_ level: WidgetSnapshot.Level) -> String { "\(level.xpLeft) XP до \(level.level + 1)" }
 
+    // MARK: - Нові дизайни (WAT-75, секція «Віджети» макетів)
+
+    /// «до 8-го — 160» під смугою рівня «Прогресу».
+    public static func nextLevelLine(_ level: WidgetSnapshot.Level) -> String {
+        "до \(level.level + 1)-го — \(level.xpLeft)"
+    }
+
+    /// Велике число «Склянки» й одиниця поруч: «750» + «мл», «1.25» + «л», «34» + «унц.».
+    public static func bigVolume(_ ml: Int, unit: VolumeUnit) -> (number: String, unit: String) {
+        guard unit.isMetric else { return ("\(unit.units(ml))", VolumeUnit.ounceSymbol) }
+        return ml < 1000 ? ("\(ml)", "мл") : (liters(ml), "л")
+    }
+
+    /// Нижній рядок прямокутника на екрані блокування: «До 17:00 — ще 350 мл»; без дедлайну — стан частини доби.
+    public static func lockLine(_ part: Part, format: TimeFormat) -> String {
+        switch part.kind {
+        case .pending:
+            let left = "ще \(part.value) \(part.unit ?? "")".trimmingCharacters(in: .whitespaces)
+            guard let deadline = part.deadlineMinute else { return capitalized(left) }
+            return "До \(DayPartPresenter.clock(deadline, format)) — \(left)"
+        case .wholeDay: return capitalized("ще \(part.value) \(part.unit ?? "")".trimmingCharacters(in: .whitespaces))
+        case .closed: return part.headline
+        case .goalMet: return "Норму закрито"
+        case .beforeWake: return "Підйом о \(part.value)"
+        case .afterSleep: return "\(part.value) норми"
+        }
+    }
+
+    /// Рядки завдань «Прогресу» нових дизайнів: назва й підпис, не більше `limit` — несподіване першим.
+    public struct DesignedQuest: Equatable, Sendable {
+        public let title: String
+        public let detail: String?
+        public let isDone: Bool
+    }
+
+    public static func designedQuests(_ snapshot: WidgetSnapshot, at date: Date, calendar: Calendar,
+                                      format: TimeFormat, limit: Int = 3) -> [DesignedQuest] {
+        let quests = quests(snapshot, at: date)
+        var rows: [DesignedQuest] = []
+        if let surprise = quests.surprise {
+            let parts = calendar.dateComponents([.hour, .minute], from: surprise.expiresAt)
+            let minute = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+            rows.append(DesignedQuest(title: surprise.title, detail: "до \(DayPartPresenter.clock(minute, format))",
+                                      isDone: surprise.isDone))
+        }
+        switch quests.today {
+        case .rows(let list):
+            rows += list.map { DesignedQuest(title: $0.title, detail: $0.progressLabel, isDone: $0.isDone) }
+        case .allDone:
+            rows.append(DesignedQuest(title: questsAllDone, detail: nil, isDone: true))
+        case .hidden:
+            break
+        }
+        switch quests.week {
+        case .row(let quest): rows.append(DesignedQuest(title: quest.title, detail: quest.progressLabel, isDone: quest.isDone))
+        case .closed: rows.append(DesignedQuest(title: questsWeekClosed, detail: nil, isDone: true))
+        case .fromMonday: rows.append(DesignedQuest(title: questsFromMonday, detail: nil, isDone: false))
+        case .hidden: break
+        }
+        // Тижневе — останнім рядком завжди: щоденні поступаються йому місцем, а не навпаки.
+        guard rows.count > limit else { return rows }
+        let weekly = quests.week == .hidden ? nil : rows.last
+        var trimmed = Array(rows.prefix(weekly == nil ? limit : limit - 1))
+        if let weekly { trimmed.append(weekly) }
+        return trimmed
+    }
+
     /// «днів поспіль» — під числом серії.
     public static func streakWord(_ count: Int) -> String {
         "\(Plural.uk(count, one: "день", few: "дні", many: "днів")) поспіль"

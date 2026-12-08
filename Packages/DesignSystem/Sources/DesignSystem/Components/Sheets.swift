@@ -23,6 +23,34 @@ public struct WTSheet<Content: View>: View {
     }
 
     public var body: some View {
+        if theme.design.hasTabBar { page } else { sheet }
+    }
+
+    /// Нові дизайни (WAT-72): шторка — окремий екран на весь екран із хрестиком угорі («шторки стали окремими
+    /// екранами» в макетах). Зміст той самий, що й у шторці.
+    private var page: some View {
+        VStack(spacing: 0) {
+            HStack {
+                WTCircleButton(size: 38, action: dismiss) {
+                    WTIcons.close(color: theme.textPrimary)
+                }
+                .accessibilityLabel("Закрити")
+                .accessibilityIdentifier("sheet.close")
+                Spacer()
+            }
+            .padding(.top, 8)
+            .padding(.bottom, 16)
+
+            ScrollView(showsIndicators: false) { content }
+                .scrollBounceBehavior(.basedOnSize)
+        }
+        .padding(.horizontal, WTSpacing.screenSide)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(theme.screen.ignoresSafeArea())
+        .transition(.move(edge: .bottom))
+    }
+
+    private var sheet: some View {
         GeometryReader { proxy in
             ZStack(alignment: .bottom) {
                 WTColor.scrim
@@ -272,8 +300,7 @@ public struct WTAchievementDetail: View {
     }
 
     private var icon: some View {
-        Text(emoji)
-            .font(.system(size: 34))
+        WTGlyph(emoji, size: 34)
             .opacity(isUnlocked ? 1 : 0.35)
             .frame(width: 72, height: 72)
             .background(isUnlocked ? theme.unlockedIconBg : theme.lockedIconBg, in: Circle())

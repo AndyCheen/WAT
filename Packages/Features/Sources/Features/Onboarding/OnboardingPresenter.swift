@@ -407,6 +407,9 @@ enum OnboardingPresenter {
 
     // MARK: - Кнопки й діалоги
 
+    /// «Крок 4 з 10» — над смугами кроків у нових дизайнах (WAT-75).
+    static func stepCounter(_ number: Int, of count: Int) -> String { "Крок \(number) з \(count)" }
+
     static let next = "Далі"
     static let start = "Почати"
     static let skip = "Пропустити"

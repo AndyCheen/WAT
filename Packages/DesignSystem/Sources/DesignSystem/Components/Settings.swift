@@ -18,21 +18,24 @@ public struct WTSettingRow<Control: View>: View {
     }
 
     public var body: some View {
-        HStack(spacing: 12) {
+        let classic = theme.design == .classic
+        HStack(spacing: classic ? 12 : 14) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(WTFont.text(16, .bold))
+                    .font(classic ? WTFont.text(16, .bold) : WTFont.text(15, .medium))
                     .foregroundStyle(theme.textPrimary)
                 if let subtitle {
                     Text(subtitle)
-                        .font(WTFont.text(13, .semibold))
+                        .font(classic ? WTFont.text(13, .semibold) : WTFont.text(12, .regular))
                         .foregroundStyle(theme.textMuted)
                 }
             }
             Spacer(minLength: 8)
             control
         }
-        .padding(.vertical, 8)
+        // `.li` макетів нових дизайнів: рядок не нижчий за 60.
+        .padding(.vertical, classic ? 8 : 10)
+        .frame(minHeight: classic ? nil : WTSpacing.listRow)
     }
 }
 
@@ -50,21 +53,23 @@ public struct WTNavigationRow: View {
     }
 
     public var body: some View {
+        let classic = theme.design == .classic
         Button(action: action) {
-            HStack(spacing: 8) {
+            HStack(spacing: classic ? 8 : 14) {
                 Text(title)
-                    .font(WTFont.text(17, .bold))
+                    .font(classic ? WTFont.text(17, .bold) : WTFont.text(15, .medium))
                     .foregroundStyle(theme.textPrimary)
                 Spacer(minLength: 8)
                 if let value {
                     Text(value)
-                        .font(WTFont.text(15, .bold))
+                        .font(classic ? WTFont.text(15, .bold) : WTFont.text(14, .regular))
                         .foregroundStyle(theme.textMuted)
+                        .lineLimit(1)
                 }
                 WTIcons.chevronRight(color: theme.textMuted, size: 13)
             }
-            .padding(.vertical, 6)
-            .frame(minHeight: 44)
+            .padding(.vertical, classic ? 6 : 10)
+            .frame(minHeight: classic ? 44 : WTSpacing.listRow)
             .contentShape(Rectangle())
         }
         .buttonStyle(WTPressStyle(scale: 0.98))
@@ -89,6 +94,30 @@ public struct WTValueStepper: View {
     }
 
     public var body: some View {
+        if theme.design == .classic { classic } else { outlined }
+    }
+
+    /// `.stepper` макетів нових дизайнів: обведені кнопки 32 зі значками й число між ними.
+    private var outlined: some View {
+        HStack(spacing: 6) {
+            WTOutlineIconButton(.minus, side: 32, action: onDecrement)
+                .accessibilityLabel("Менше")
+                .accessibilityIdentifier("\(identifier).minus")
+            Text(value)
+                .font(WTFont.text(14, .semibold))
+                .foregroundStyle(theme.textPrimary)
+                .monospacedDigit()
+                .lineLimit(1)
+                .fixedSize()
+                .frame(minWidth: 66)
+                .accessibilityIdentifier(identifier)
+            WTOutlineIconButton(.plus, side: 32, action: onIncrement)
+                .accessibilityLabel("Більше")
+                .accessibilityIdentifier("\(identifier).plus")
+        }
+    }
+
+    private var classic: some View {
         HStack(spacing: 10) {
             WTStepperButton("–", size: 34, action: onDecrement)
                 .accessibilityIdentifier("\(identifier).minus")
@@ -109,11 +138,9 @@ public struct WTValueStepper: View {
 
 /// Тонка лінія між рядками картки.
 public struct WTDivider: View {
-    @Environment(\.wtTheme) private var theme
     public init() {}
-    public var body: some View {
-        Rectangle().fill(theme.line).frame(height: 1)
-    }
+    /// У «Графітах» — пунктир, як у бланку (`WTRowDivider`).
+    public var body: some View { WTRowDivider() }
 }
 
 /// Дні тижня для тихого періоду: сім круглих перемикачів «Пн…Нд».
@@ -140,7 +167,7 @@ public struct WTWeekdayPicker: View {
                 Button { onToggle(index) } label: {
                     Text(title)
                         .font(WTFont.text(13, .heavy))
-                        .foregroundStyle(selected ? .white : theme.textPrimary)
+                        .foregroundStyle(selected ? theme.onAccent : theme.textPrimary)
                         .frame(width: 36, height: 36)
                         .background(selected ? theme.accent : theme.chip, in: Circle())
                         .frame(minWidth: 40, minHeight: 44)
@@ -186,5 +213,122 @@ public struct WTNoticeBanner: View {
         .padding(.vertical, 14)
         .padding(.horizontal, WTSpacing.cardPaddingH)
         .background(theme.chip, in: RoundedRectangle(cornerRadius: WTRadius.panel, style: .continuous))
+    }
+}
+
+/// Картка рядків налаштувань: у поточному дизайні — `WTCard`, у нових — `.group` макетів (без вертикальних полів:
+/// висоту дає сам рядок, WAT-75).
+public struct WTSettingsGroup<Content: View>: View {
+    @Environment(\.wtTheme) private var theme
+    private let content: Content
+
+    public init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    public var body: some View {
+        if theme.design == .classic {
+            WTCard { VStack(alignment: .leading, spacing: 0) { content } }
+        } else {
+            WTGroup { content }
+        }
+    }
+}
+
+/// Секція налаштувань: надрядок і картка рядків. У нових дизайнах — відступи `.gt` макетів (28 над надрядком,
+/// 10 до картки).
+public struct WTSettingsSection<Content: View>: View {
+    @Environment(\.wtTheme) private var theme
+    private let title: String
+    private let content: Content
+
+    public init(_ title: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = content()
+    }
+
+    public var body: some View {
+        let classic = theme.design == .classic
+        VStack(alignment: .leading, spacing: classic ? 8 : WTSpacing.groupTitleBottom) {
+            WTSectionLabel(title)
+            WTSettingsGroup { content }
+        }
+        // Секції стоять у стеку з проміжком `cardGap` — добираємо до 28 макета.
+        .padding(.top, classic ? 0 : WTSpacing.groupTitleTop - WTSpacing.cardGap)
+    }
+}
+
+/// Рядок-радіо (`.li` з `.rd` макетів, WAT-75): вибір одного з кількох у групі, рішення — окремою кнопкою під нею.
+public struct WTRadioRow: View {
+    @Environment(\.wtTheme) private var theme
+    private let title: String
+    private let isOn: Bool
+    private let action: () -> Void
+
+    public init(_ title: String, isOn: Bool, action: @escaping () -> Void) {
+        self.title = title
+        self.isOn = isOn
+        self.action = action
+    }
+
+    public var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                // Обране — товсте кільце кольору тексту, як `inset 0 0 0 7px` макета.
+                Circle()
+                    .strokeBorder(isOn ? theme.textPrimary : theme.textMuted, lineWidth: isOn ? 7 : 1.5)
+                    .frame(width: 22, height: 22)
+                Text(title)
+                    .font(WTFont.text(15, .medium))
+                    .foregroundStyle(theme.textPrimary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(minHeight: WTSpacing.listRow)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(WTPressStyle(scale: 0.98))
+        .animation(WTAnimation.fade, value: isOn)
+        .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+/// Заголовок вікна-рішення нових дизайнів (`.h1x` і `.body` макетів, WAT-75): «Змінити підйом?», «Нагадувань
+/// забагато?». Ліворуч, не по центру: у макетах текст вікна йде від краю, як і решта екранів.
+public struct WTDecisionHeader: View {
+    @Environment(\.wtTheme) private var theme
+    private let overline: String?
+    private let title: String
+    private let text: String
+    private let identifier: String
+
+    public init(overline: String? = nil, title: String, text: String, identifier: String) {
+        self.overline = overline
+        self.title = title
+        self.text = text
+        self.identifier = identifier
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let overline {
+                WTOverline(overline)
+                    .padding(.bottom, 10)
+                    .accessibilityIdentifier("\(identifier).scope")
+            }
+            Text(title)
+                .font(WTFont.display(40, .bold))
+                .foregroundStyle(theme.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("\(identifier).title")
+            Text(text)
+                .font(WTFont.text(14, .regular))
+                .lineSpacing(5)
+                .foregroundStyle(theme.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 12)
+                .accessibilityIdentifier("\(identifier).subtitle")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

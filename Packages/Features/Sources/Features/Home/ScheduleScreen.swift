@@ -12,6 +12,93 @@ struct ScheduleScreen: View {
     let model: HomeViewModel
 
     var body: some View {
+        if theme.design == .classic { classic } else { designed }
+    }
+
+    // MARK: - Нові дизайни (WAT-75)
+
+    /// Макет «Графік дня»: ілюстрація-годинник, великий заголовок ліворуч, «08:00 → 06:30» цифрами, темна
+    /// пігулка й посилання; надрядок — лише «Будні» / «Вихідні».
+    private var designed: some View {
+        ZStack {
+            theme.screen.ignoresSafeArea()
+            if let content = model.scheduleContent {
+                VStack(alignment: .leading, spacing: 0) {
+                    WTOutlineIconButton(.close) { model.closeSchedule() }
+                        .accessibilityLabel("Закрити")
+                        .accessibilityIdentifier("schedule.close")
+                    // Найнижчий пріоритет: під «Налаштувати» кроки забирають висоту, і годинник лише меншає.
+                    WTIllustration(.clock)
+                        .frame(maxWidth: .infinity)
+                        .layoutPriority(-1)
+                        .wtStoryAppear(pop: true)
+                    Spacer(minLength: 0)
+                    WTDecisionHeader(overline: content.scope, title: content.title,
+                                     text: content.subtitle, identifier: "schedule")
+                    designedTimes(content)
+                        .padding(.vertical, WTSpacing.overviewBlock)
+                    WTPrimaryButton(model.scheduleAdjusting ? "Зберегти" : "Так, змінити") { model.acceptSchedule() }
+                        .accessibilityIdentifier("schedule.accept")
+                    HStack(spacing: WTSpacing.overviewBlock) {
+                        if !model.scheduleAdjusting {
+                            WTLinkButton("Налаштувати") { model.adjustSchedule() }
+                                .accessibilityIdentifier("schedule.adjust")
+                        }
+                        WTLinkButton("Ні, залишити", isMuted: true) { model.declineSchedule() }
+                            .accessibilityIdentifier("schedule.decline")
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, WTSpacing.todayGap)
+                }
+                .padding(.horizontal, WTSpacing.screenSide)
+                .padding(.bottom, WTSpacing.screenBottom)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func designedTimes(_ content: SchedulePresenter.Content) -> some View {
+        if model.scheduleAdjusting {
+            WTSettingsGroup {
+                WTSettingRow("Підйом") {
+                    WTValueStepper(model.clock(model.scheduleDraft.wakeMinutes), identifier: "schedule.wake",
+                                   onDecrement: { model.stepScheduleWake(-1) }, onIncrement: { model.stepScheduleWake(1) })
+                }
+                WTDivider()
+                WTSettingRow("Відбій") {
+                    WTValueStepper(model.clock(model.scheduleDraft.sleepMinutes), identifier: "schedule.sleep",
+                                   onDecrement: { model.stepScheduleSleep(-1) },
+                                   onIncrement: { model.stepScheduleSleep(1) })
+                }
+            }
+            .transition(.opacity)
+        } else {
+            VStack(alignment: .leading, spacing: WTSpacing.todaySectionGap) {
+                ForEach(content.changes) { change in
+                    VStack(alignment: .leading, spacing: 4) {
+                        // Дві межі — підпис над кожною: інакше «22:00 → 23:00» не сказати, підйом це чи відбій.
+                        if content.changes.count > 1 {
+                            WTOverline(change.bound == .wake ? "Підйом" : "Відбій")
+                        }
+                        HStack(spacing: 14) {
+                            Text(change.old).foregroundStyle(theme.textMuted)
+                            WTLineIcon(.arrowForward, size: 28, color: theme.textMuted)
+                            Text(change.new).foregroundStyle(theme.textPrimary)
+                        }
+                        .font(WTFont.number(40, .semibold))
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(change.accessibilityLabel)
+                    .accessibilityIdentifier("schedule.change.\(change.bound.rawValue)")
+                }
+            }
+            .transition(.opacity)
+        }
+    }
+
+    // MARK: - Поточний дизайн
+
+    private var classic: some View {
         ZStack {
             theme.screen.ignoresSafeArea()
             WTBubbles().ignoresSafeArea()

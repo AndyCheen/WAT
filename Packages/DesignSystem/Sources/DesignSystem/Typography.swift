@@ -16,6 +16,11 @@ public enum WTFont {
         case text
         /// Fredoka — тільки цифри й латиниця: великі показники та номери рівнів.
         case number
+        /// Manrope — увесь текст і цифри нових дизайнів (WAT-70): має кирилицю, тож одна гарнітура на все, як у
+        /// макетах.
+        case manrope
+        /// IBM Plex Mono — надрядки й підписи осей «Графіту».
+        case mono
 
         var names: [(weight: Font.Weight, name: String)] {
             switch self {
@@ -30,13 +35,36 @@ public enum WTFont {
                     (.light, "Fredoka-Light"), (.regular, "Fredoka-Regular"), (.medium, "Fredoka-Medium"),
                     (.semibold, "Fredoka-SemiBold"), (.bold, "Fredoka-Bold")
                 ]
+            case .manrope:
+                return [
+                    (.ultraLight, "Manrope-ExtraLight"), (.light, "Manrope-Light"), (.regular, "Manrope-Regular"),
+                    (.medium, "Manrope-Medium"), (.semibold, "Manrope-SemiBold"), (.bold, "Manrope-Bold"),
+                    (.heavy, "Manrope-ExtraBold")
+                ]
+            case .mono:
+                return [(.regular, "IBMPlexMono-Regular"), (.medium, "IBMPlexMono-Medium"), (.semibold, "IBMPlexMono-SemiBold")]
             }
         }
 
-        var fallbackDesign: Font.Design { .rounded }
+        var fallbackDesign: Font.Design {
+            switch self {
+            case .text, .number: return .rounded
+            case .manrope: return .default
+            case .mono: return .monospaced
+            }
+        }
+
+        /// Гарнітура з урахуванням дизайну: нові дизайни замінюють Nunito й Fredoka на Manrope.
+        var resolved: Family {
+            switch self {
+            case .text, .number: return WTDesign.active.usesManrope ? .manrope : self
+            case .manrope, .mono: return self
+            }
+        }
     }
 
     public static func font(_ family: Family, size: CGFloat, weight: Font.Weight) -> Font {
+        let family = family.resolved
         if let name = resolvedName(family, weight: weight) {
             return .custom(name, size: size)
         }
@@ -56,6 +84,16 @@ public enum WTFont {
     /// Великі числові акценти — єдине місце, де працює Fredoka.
     public static func number(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font {
         font(.number, size: size, weight: weight)
+    }
+
+    /// Надрядки й підписи осей: у «Графітах» — моноширинні (макети), в інших дизайнах — звичайний текст.
+    public static func overline(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font {
+        switch WTDesign.active {
+        case .graphite, .graphiteBlue:
+            // Найгрубша нарізка Plex Mono в бандлі — SemiBold; ближчу підбере `resolvedName`.
+            return font(.mono, size: size, weight: weight)
+        case .classic, .monochrome: return text(size, weight)
+        }
     }
 
     /// Чи зареєстровані бандловані гарнітури (використовується в тестах і дизайн-QA).

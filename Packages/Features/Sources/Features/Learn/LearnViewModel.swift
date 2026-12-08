@@ -10,6 +10,8 @@ final class LearnLibraryModel {
     struct Entry: Identifiable, Equatable {
         let story: LearnStory
         let badge: WTLearnBadge
+        /// У історії є вікторина — рядок нових дизайнів каже «· вікторина».
+        var hasQuiz = false
         var id: String { story.id }
     }
 
@@ -24,6 +26,11 @@ final class LearnLibraryModel {
     private(set) var shelves: [Shelf] = []
     /// Незакінчена історія — картка «Продовжити».
     private(set) var resume: (story: LearnStory, slide: Int, count: Int)?
+    /// Обкладинка нових дизайнів (WAT-75): незакінчена, інакше перша непрочитана.
+    private(set) var feature: LearnLibraryPresenter.Feature?
+    /// Обрана полиця-чип нових дизайнів. Типово — полиця обкладинки: під нею й шукатимуть, що читати далі.
+    var selectedShelf: LearnShelf = .body
+    private var choseShelf = false
 
     init(services: AppServices) {
         self.services = services
@@ -39,7 +46,9 @@ final class LearnLibraryModel {
         shelves = LearnShelf.allCases.map { shelf in
             Shelf(shelf: shelf, entries: LearnCatalog.stories(in: shelf).map { story in
                 let progress = store.progress(story.id)
-                let count = presenter.slides(for: story).count + 1
+                let slides = presenter.slides(for: story)
+                let count = slides.count + 1
+                let hasQuiz = slides.contains { if case .quiz = $0.kind { return true } else { return false } }
                 let badge: WTLearnBadge
                 if progress?.isCompleted == true {
                     badge = .read
@@ -52,10 +61,21 @@ final class LearnLibraryModel {
                 } else {
                     badge = .none
                 }
-                return Entry(story: story, badge: badge)
+                return Entry(story: story, badge: badge, hasQuiz: hasQuiz)
             })
         }
+        feature = LearnLibraryPresenter.feature(entries: shelves.flatMap(\.entries), resume: resume)
+        if !choseShelf, let shelf = feature?.story.shelf { selectedShelf = shelf }
         store.markSeen(LearnCatalog.stories.map(\.id), at: services.calendar.now)
+    }
+}
+
+extension LearnLibraryModel {
+    var selectedEntries: [Entry] { shelves.first { $0.shelf == selectedShelf }?.entries ?? [] }
+
+    func select(_ shelf: LearnShelf) {
+        choseShelf = true
+        selectedShelf = shelf
     }
 }
 
@@ -126,7 +146,14 @@ final class LearnStoryModel {
     func disappeared() { services.endCelebrationPause(.learnStory) }
 
     private func load(startSlide: Int?) {
-        slides = LearnPresenter(context: services.learnContext()).slides(for: story)
+        slides = LearnPresenter(context: services.learnContext()).slides(for: story).map { slide in
+            // Нові дизайни (WAT-75, `#learn` макетів): кольорових полиць немає — кожен слайд на тлі екрана, текст —
+            // чорнилом, вода в ілюстраціях — акцентом. Стиль слайда й вирішує все це (`WTLearnInk`, програвач).
+            guard services.design != .classic else { return slide }
+            var plain = slide
+            plain.style = .plain
+            return plain
+        }
         let progress = services.learn.progress(story.id)
         // Незакінчена відкривається з того слайда, де зупинилась; прочитана — з початку (§6).
         let resume = progress?.isCompleted == true ? 0 : progress?.lastSlide ?? 0
