@@ -153,7 +153,7 @@ public extension WTTheme {
             textPrimary: t.text, textMuted: t.textSecondary, textButton: t.text, accent: t.accent, line: t.border,
             track: t.accentSoft, dotOff: t.border, deleteBg: t.accentSoft, ringStart: t.accent, ringEnd: t.accent,
             design: design, onAccent: t.textOnAccent, inverse: t.inverse, onInverse: t.textOnInverse,
-            deep: t.deep
+            deep: t.deep, lineStrong: t.borderStrong
         )
     }
 }

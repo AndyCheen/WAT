@@ -53,6 +53,8 @@ public struct WTTheme: Equatable, Sendable {
     /// Тло під білим текстом на весь екран — вікно відкриття, обкладинки історій; `nil` — поточний дизайн із його
     /// градієнтами (`waterDeep`).
     public var deep: Color? = nil
+    /// `--border-strong` «Графітів» — обведення кнопок і доріжка циферблата (WAT-76); `nil` — звичайна `line`.
+    public var lineStrong: Color? = nil
 
     public static let light = WTTheme(
         isDark: false,
