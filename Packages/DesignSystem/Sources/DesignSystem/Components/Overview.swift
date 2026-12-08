@@ -37,10 +37,20 @@ public struct WTOverline: View {
     }
 
     public var body: some View {
-        Text(title.uppercased())
+        Text(Self.display(title, design: WTDesign.active))
             .font(WTFont.overline(12, .semibold))
             .tracking(0.8)
             .foregroundStyle(color ?? theme.textMuted)
+    }
+
+    /// Рядок надрядка. У «Графітах» він моноширинний (IBM Plex Mono), і там велика кирилична «З» — майже «3»:
+    /// «ПРОДОВЖИТИ · 1 З 7» читалось як «1 3 7». Тож лічильник «N з M» там пишемо «N/M»; в інших дизайнах гарнітура
+    /// пропорційна і «з» лишається.
+    static func display(_ title: String, design: WTDesign) -> String {
+        let text = design.isTextured
+            ? title.replacingOccurrences(of: #"(\d) з (\d)"#, with: "$1/$2", options: .regularExpression)
+            : title
+        return text.uppercased()
     }
 }
 

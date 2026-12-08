@@ -19,7 +19,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 make project        # xcodegen generate
 make build          # збірка в симулятор (пінить -derivedDataPath DerivedData)
-make test-packages  # 1029 unit-тести 10 пакетів (+19 аудиту на вимогу), без симулятора — швидкий цикл
+make test-packages  # 1030 unit-тести 10 пакетів (+19 аудиту на вимогу), без симулятора — швидкий цикл
 make test-ui        # 74 e2e-сценарії (XCUITest) у симуляторі
 make test           # обидва набори
 make install        # build + встановити й запустити в booted-симуляторі
@@ -424,6 +424,8 @@ Features → Widgets → DesignSystem → Core
 - **Зерно паперу** — `WTPaperGrain` поверх усього в `WTThemedContainer` (тема передається явно: оверлей стоїть поза
   `.environment`); плитка — `WTGrainTile`, той самий генератор із зерном, що в макеті, раз на запуск.
 - Моноширинний IBM Plex у чипі `WTAmountChips` урізав «200» до «2…» — підпис чипа з `.fixedSize()`.
+  Велика кирилична «З» у Plex Mono — майже «3»: у «Графітах» `WTOverline` пише лічильник «N з M» як «N/M»
+  (`WTOverline.display`).
 - Далі — екрани стека («Шлях рівнів», досягнення, призи, звіт) поки в старій будові.
 
 ### Режим розробника (WAT-68)

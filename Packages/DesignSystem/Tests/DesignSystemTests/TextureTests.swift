@@ -47,6 +47,15 @@ final class TextureTests: XCTestCase {
         XCTAssertEqual(blue.inverseWater, blue.accent)
     }
 
+    /// Моноширинна велика «З» схожа на «3»: у «Графітах» лічильник надрядка — «N/M», в інших дизайнах — як був.
+    func testOverlineCounterInMono() {
+        XCTAssertEqual(WTOverline.display("Продовжити · 1 з 7", design: .graphite), "ПРОДОВЖИТИ · 1/7")
+        XCTAssertEqual(WTOverline.display("Твердження 2 з 5", design: .graphiteBlue), "ТВЕРДЖЕННЯ 2/5")
+        XCTAssertEqual(WTOverline.display("Продовжити · 1 з 7", design: .monochrome), "ПРОДОВЖИТИ · 1 З 7")
+        XCTAssertEqual(WTOverline.display("Вода з лимоном", design: .graphite), "ВОДА З ЛИМОНОМ",
+                       "«з» між словами — не лічильник")
+    }
+
     /// Плитка зерна — 240 пікселів і та сама на кожен запуск: генератор із зерном, як у макеті.
     func testGrainTileIsStable() throws {
         let tile = try XCTUnwrap(WTGrainTile.image)
