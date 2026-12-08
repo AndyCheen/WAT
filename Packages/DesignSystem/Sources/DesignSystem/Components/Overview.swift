@@ -52,19 +52,24 @@ public struct WTLineBar: View {
     private let fraction: Double
     private let height: CGFloat
     private let track: Color?
+    private let ink: Color?
 
-    /// - Parameter track: тло смуги; на інверсній картці — чорнило з прозорістю (`.inv .bar`).
-    public init(fraction: Double, height: CGFloat = 6, track: Color? = nil) {
+    /// - Parameters:
+    ///   - track: тло смуги; на інверсній картці — чорнило з прозорістю (`.inv .bar`).
+    ///   - ink: чорнило блока, на якому смуга (на інверсній картці — її текст): у «Графітах» доріжка — його растр,
+    ///     заповнене — воно ж суцільне (`.bar{background:var(--dots)}`, `.bar i{background:var(--ink)}`).
+    public init(fraction: Double, height: CGFloat = 6, track: Color? = nil, ink: Color? = nil) {
         self.fraction = fraction
         self.height = height
         self.track = track
+        self.ink = ink
     }
 
     public var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                Capsule().fill(track ?? theme.chip)
-                Capsule().fill(theme.accent)
+                Capsule().wtRaster(track ?? theme.chip, ink: ink)
+                Capsule().fill(theme.isTextured ? (ink ?? theme.textPrimary) : theme.accent)
                     .frame(width: proxy.size.width * min(1, max(0, fraction)))
             }
         }
@@ -134,7 +139,7 @@ public struct WTListRow: View {
             .frame(minHeight: 60)
             .contentShape(Rectangle())
             .overlay(alignment: .bottom) {
-                if showsDivider { Rectangle().fill(theme.line).frame(height: 1) }
+                if showsDivider { WTRowDivider() }
             }
         }
         .buttonStyle(WTPressStyle())
@@ -149,7 +154,10 @@ public struct WTListRow: View {
         case .circle(let icon):
             WTLineIcon(icon, size: 22, color: theme.textPrimary, lineWidth: 1.4)
                 .frame(width: 44, height: 44)
-                .overlay { Circle().strokeBorder(theme.line, lineWidth: 1.5) }
+                .overlay {
+                    Circle().strokeBorder(theme.isTextured ? theme.lineStrongColor : theme.line,
+                                          lineWidth: theme.isTextured ? 1.2 : 1.5)
+                }
         }
     }
 }
@@ -166,9 +174,12 @@ public struct WTThumb<Icon: View>: View {
     }
 
     public var body: some View {
+        // «Графіти»: мініатюра — растр замість мʼякого кола (`.thumb{background:var(--dots)}`).
         icon
             .frame(width: side, height: side)
-            .background(theme.chip, in: RoundedRectangle(cornerRadius: side * 0.32, style: .continuous))
+            .background {
+                RoundedRectangle(cornerRadius: side * 0.32, style: .continuous).wtRaster(theme.chip)
+            }
     }
 }
 
@@ -281,8 +292,9 @@ public struct WTEvennessCard: View {
         return GeometryReader { proxy in
             let width = proxy.size.width
             ZStack(alignment: .leading) {
-                Capsule().fill(theme.chip)
-                Capsule().fill(theme.accent).frame(width: width * fill)
+                // «Графіти»: доріжка — растр, вода — штрих у рамці (у «синьому» смуга вузька — суцільна).
+                Capsule().wtRaster(theme.chip)
+                Capsule().wtWater(narrow: true).frame(width: width * fill)
                 if line.showsGap, fill < threshold {
                     Capsule()
                         .strokeBorder(theme.accent, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
@@ -316,6 +328,7 @@ struct WTCardSurface: ViewModifier {
                 .padding(.vertical, vertical)
                 .padding(.horizontal, 20)
                 .background(theme.card, in: RoundedRectangle(cornerRadius: WTRadius.card, style: .continuous))
+                .wtPrintFrame(RoundedRectangle(cornerRadius: WTRadius.card, style: .continuous))
                 .wtShadow(.card)
         } else {
             content
@@ -435,11 +448,19 @@ public struct WTThinBarChart: View {
             let height = max(4, CGFloat(bar.value / top) * plot)
             let x = CGFloat(index) * slot + (slot - width) / 2
             let rect = CGRect(x: x, y: size.height - Self.bottom - height, width: width, height: height)
-            context.fill(Path(roundedRect: rect, cornerRadius: min(width / 2, 6)),
-                         with: .color(bar.isMet ? theme.accent : theme.chip))
+            let path = Path(roundedRect: rect, cornerRadius: min(width / 2, 6))
+            if bar.isMet {
+                context.wtFillWater(path, theme: theme, narrow: true)
+            } else if theme.isTextured {
+                // «Графіти»: день без норми — растр у рамці (`.chart .b0`).
+                context.wtFill(path, texture: .dots, color: theme.textPrimary.opacity(WTTheme.rasterOpacity))
+                context.stroke(path, with: .color(theme.lineStrongColor), lineWidth: 1)
+            } else {
+                context.fill(path, with: .color(theme.chip))
+            }
             if let label = bar.label {
                 let text = Text(label)
-                    .font(WTFont.text(11, bar.isToday ? .bold : .regular))
+                    .font(WTFont.overline(11, bar.isToday ? .bold : .regular))
                     .foregroundColor(bar.isToday ? theme.textPrimary : theme.textMuted)
                 context.draw(text, at: CGPoint(x: x + width / 2, y: size.height - 4), anchor: .bottom)
             }
@@ -484,7 +505,7 @@ public struct WTHeatGrid: View {
                 Color.clear.frame(width: 28, height: 1)
                 ForEach(Array(columns.enumerated()), id: \.offset) { _, title in
                     Text(title)
-                        .font(WTFont.text(11, .regular))
+                        .font(WTFont.overline(11, .regular))
                         .foregroundStyle(theme.textMuted)
                         .lineLimit(1)
                         .fixedSize()
@@ -494,12 +515,11 @@ public struct WTHeatGrid: View {
             ForEach(rows) { row in
                 GridRow {
                     Text(row.label)
-                        .font(WTFont.text(11, .regular))
+                        .font(WTFont.overline(11, .regular))
                         .foregroundStyle(theme.textMuted)
                         .frame(width: 28, alignment: .leading)
                     ForEach(Array(row.levels.enumerated()), id: \.offset) { _, level in
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .fill(color(level))
+                        cell(level)
                             .frame(height: 26)
                             .frame(maxWidth: .infinity)
                     }
@@ -509,14 +529,19 @@ public struct WTHeatGrid: View {
         .accessibilityHidden(true)
     }
 
-    private func color(_ level: Int) -> Color {
+    /// «Графіти»: чотири щільності однієї фарби — тінь чорнила, растр води, штрих, суцільна вода (`.hm i.l0…l3`).
+    @ViewBuilder
+    private func cell(_ level: Int) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
         switch level {
-        case ...0: return theme.line
-        case 1: return theme.chip
-        case 2: return theme.accent.opacity(0.45)
-        default: return theme.accent
+        case ...0: shape.fill(theme.isTextured ? theme.textPrimary.opacity(Self.emptyInk) : theme.line)
+        case 1: shape.wtWaterRaster(theme.chip)
+        case 2: shape.wtHatch(theme.accent.opacity(0.45))
+        default: shape.fill(theme.accent)
         }
     }
+
+    static let emptyInk: Double = 0.08
 }
 
 // MARK: - Календар кільцями
@@ -571,7 +596,7 @@ public struct WTRingCalendar: View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 8) {
             ForEach(Array(weekdays.enumerated()), id: \.offset) { _, title in
                 Text(title)
-                    .font(WTFont.text(12, .regular))
+                    .font(WTFont.overline(12, .regular))
                     .foregroundStyle(theme.textMuted)
                     .padding(.bottom, 4)
                     .id("wd.\(title)")
@@ -597,9 +622,11 @@ public struct WTRingCalendar: View {
             if day.isToday {
                 Circle().fill(theme.inverseColor)
             } else if day.isMet {
-                Circle().fill(theme.chip)
+                Circle().wtWaterRaster(theme.chip)
             } else if !day.isFuture {
-                Circle().strokeBorder(theme.line, lineWidth: 2.5)
+                // «Графіти»: доріжка кільця — пунктир сильнішою межею (`.dc svg.r .tr`).
+                Circle().strokeBorder(theme.isTextured ? theme.lineStrongColor : theme.line,
+                                      style: StrokeStyle(lineWidth: 2.5, dash: theme.isTextured ? [1, 2.2] : []))
                 Circle()
                     .inset(by: 1.25)
                     .trim(from: 0, to: min(1, max(0, day.fraction)))
@@ -632,7 +659,7 @@ public struct WTRingLegend: View {
 
     public var body: some View {
         HStack(spacing: 16) {
-            item("норма") { Circle().fill(theme.chip).frame(width: 12, height: 12) }
+            item("норма") { Circle().wtWaterRaster(theme.chip).frame(width: 12, height: 12) }
             item("частка норми") {
                 Circle()
                     .trim(from: 0, to: 0.6)
@@ -696,7 +723,7 @@ public struct WTLevelCard: View {
                 .font(WTFont.number(80, .bold))
                 .foregroundStyle(ink)
                 .padding(.top, 6)
-            WTLineBar(fraction: fraction, track: ink.opacity(0.16))
+            WTLineBar(fraction: fraction, track: ink.opacity(0.16), ink: ink)
                 .padding(.top, 16)
             HStack {
                 Text(xpCaption)
@@ -709,7 +736,7 @@ public struct WTLevelCard: View {
         }
         .padding(24)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(theme.inverseColor, in: RoundedRectangle(cornerRadius: WTRadius.card, style: .continuous))
+        .wtInverseSurface()
     }
 }
 
@@ -754,6 +781,7 @@ public struct WTPrizeTile: View {
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(theme.card, in: RoundedRectangle(cornerRadius: WTRadius.card, style: .continuous))
+            .wtPrintFrame(RoundedRectangle(cornerRadius: WTRadius.card, style: .continuous))
             .wtShadow(.card)
         }
         .buttonStyle(WTPressStyle())
@@ -784,9 +812,10 @@ public struct WTBadgeCircle: View {
     public var body: some View {
         ZStack {
             if isUnlocked {
-                Circle().fill(theme.chip)
+                Circle().wtRaster(theme.chip)
             } else {
-                Circle().strokeBorder(theme.line, lineWidth: 1.5)
+                Circle().strokeBorder(theme.isTextured ? theme.lineStrongColor : theme.line,
+                                      lineWidth: theme.isTextured ? 1.2 : 1.5)
                 if fraction > 0 {
                     Circle()
                         .inset(by: 1.25)

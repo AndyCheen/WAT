@@ -138,11 +138,9 @@ public struct WTValueStepper: View {
 
 /// Тонка лінія між рядками картки.
 public struct WTDivider: View {
-    @Environment(\.wtTheme) private var theme
     public init() {}
-    public var body: some View {
-        Rectangle().fill(theme.line).frame(height: 1)
-    }
+    /// У «Графітах» — пунктир, як у бланку (`WTRowDivider`).
+    public var body: some View { WTRowDivider() }
 }
 
 /// Дні тижня для тихого періоду: сім круглих перемикачів «Пн…Нд».

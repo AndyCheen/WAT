@@ -65,6 +65,12 @@ public struct WTDayDial: View {
     static let tickOffset: CGFloat = 26
     static let dotRadius: CGFloat = 7
     static let dotRing: CGFloat = 3
+    /// Шкала з рисок «Графітів»: `.dial .tr{stroke-width:14}`, `.dial .fl{stroke-width:26}`, `dasharray:1.3 3.1`.
+    static let tickTrack: CGFloat = 14
+    static let tickFill: CGFloat = 26
+    static let tickDash: [CGFloat] = [1.3, 3.1]
+    /// `.dial text{font-size:10.5px}` — моноширинний.
+    static let tickFont: CGFloat = 10.5
 
     /// - Parameters:
     ///   - now: частка доби, де крапка; `nil` — до підйому чи після відбою крапки немає.
@@ -137,21 +143,31 @@ public struct WTDayDial: View {
 
     private func draw(in context: inout GraphicsContext, size: CGSize) {
         let c = CGPoint(x: size.width / 2, y: size.height / 2)
-        let style = StrokeStyle(lineWidth: Self.stroke, lineCap: .round)
+        // «Графіти» (WAT-76): доба — шкала з рисок, як на годиннику. Доріжка — короткі риски сильнішою межею,
+        // випите — довгі кольору води. Однаковий крок і спільний початок дуги — риски лягають одна на одну.
+        let ticked = theme.isTextured
+        let track = ticked
+            ? StrokeStyle(lineWidth: Self.tickTrack, lineCap: .butt, dash: Self.tickDash)
+            : StrokeStyle(lineWidth: Self.stroke, lineCap: .round)
+        let water = ticked
+            ? StrokeStyle(lineWidth: Self.tickFill, lineCap: .butt, dash: Self.tickDash)
+            : StrokeStyle(lineWidth: Self.stroke, lineCap: .round)
         for arc in arcs {
             let a0 = arc.start * 360 + Self.gapDegrees, a1 = arc.end * 360 - Self.gapDegrees
             guard a1 > a0 else { continue }
-            context.stroke(Self.arc(center: c, from: a0, to: a1), with: .color(theme.track), style: style)
+            context.stroke(Self.arc(center: c, from: a0, to: a1),
+                           with: .color(ticked ? theme.lineStrongColor : theme.track), style: track)
             let fill = max(0, min(1, arc.fill))
             if fill > 0 {
                 // Найменша заливка — пів градуса: порція в частині видна, навіть коли вона крихітна.
                 let end = a0 + max(0.5, (a1 - a0) * fill)
-                context.stroke(Self.arc(center: c, from: a0, to: end), with: .color(theme.accent), style: style)
+                context.stroke(Self.arc(center: c, from: a0, to: end), with: .color(theme.accent), style: water)
             }
         }
         for tick in ticks {
             let p = Self.point(center: c, radius: Self.radius + Self.tickOffset, degrees: tick.position * 360)
-            context.draw(Text(tick.label).font(WTFont.text(11, .regular)).foregroundStyle(theme.textMuted), at: p)
+            let font = ticked ? WTFont.overline(Self.tickFont, .regular) : WTFont.text(11, .regular)
+            context.draw(Text(tick.label).font(font).foregroundStyle(theme.textMuted), at: p)
         }
         if let now {
             let p = Self.point(center: c, radius: Self.radius, degrees: max(0, min(1, now)) * 360)
@@ -205,6 +221,9 @@ public struct WTAmountChips: View {
                     Text(option.title)
                         .font(WTFont.text(15, .semibold))
                         .foregroundStyle(isOn ? theme.onInverseColor : theme.textMuted)
+                        // Підпис чипа не обрізається ніколи: у «Графіті» поруч моноширинні мітки (Plex Mono), і без
+                        // цього «200» вимірювалось вужчим, ніж малювалось, — «2…» при вільному місці (WAT-76).
+                        .fixedSize()
                         .padding(.horizontal, 18)
                         .frame(height: 40)
                         .background(isOn ? theme.inverseColor : .clear, in: Capsule())
@@ -247,6 +266,12 @@ public struct WTWideButton: View {
             .frame(maxWidth: .infinity)
             .frame(height: 56)
             .background(theme.accent, in: Capsule())
+            .overlay {
+                // «Графіти»: подвійна рамка — кнопка гравірована (`.b-acc{box-shadow:inset 0 0 0 3.5px, … 4.7px}`).
+                if theme.isTextured {
+                    Capsule().strokeBorder(theme.onAccent, lineWidth: 1.2).padding(3.5)
+                }
+            }
         }
         .buttonStyle(WTPressStyle(scale: 0.97))
     }
@@ -270,7 +295,9 @@ public struct WTOutlineIconButton: View {
         Button(action: action) {
             WTLineIcon(icon, size: side * 0.45, color: theme.textPrimary, lineWidth: 1.6)
                 .frame(width: side, height: side)
-                .overlay(Circle().strokeBorder(theme.line, lineWidth: 1.5))
+                // На сірому папері «Графітів» звичайна межа майже зникає — там сильніша.
+                .overlay(Circle().strokeBorder(theme.isTextured ? theme.lineStrongColor : theme.line,
+                                               lineWidth: theme.isTextured ? 1.2 : 1.5))
                 // Ціль торкання — не менша за 44, як у системних кнопок.
                 .frame(width: max(side, 44), height: max(side, 44))
                 .contentShape(Circle())
@@ -323,6 +350,7 @@ public struct WTGroup<Content: View>: View {
             .padding(.horizontal, 20)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(theme.card, in: RoundedRectangle(cornerRadius: WTRadius.card, style: .continuous))
+            .wtPrintFrame(RoundedRectangle(cornerRadius: WTRadius.card, style: .continuous))
             .wtShadow(.card)
     }
 }
@@ -370,7 +398,7 @@ public struct WTQuestLine: View {
         .padding(.vertical, 12)
         .frame(minHeight: 64)
         .overlay(alignment: .bottom) {
-            if showsDivider { Rectangle().fill(theme.line).frame(height: 1) }
+            if showsDivider { WTRowDivider() }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText ?? "\(title), \(detail)")
@@ -416,15 +444,25 @@ public struct WTTag: View {
 
     public var body: some View {
         let ink = outlinedColor ?? theme.textPrimary
+        // «Графіти»: мітка — штамп, обведення кольором тексту без тла; у «Графіті» ще й моноширинна (`.tag`).
+        let stamped = theme.isTextured
         HStack(spacing: 4) {
             if let icon { WTLineIcon(icon, size: 14, color: ink, lineWidth: 1.6) }
-            Text(title).font(WTFont.text(12, .semibold)).foregroundStyle(ink)
+            Text(title)
+                .font(theme.design.monoTags ? WTFont.overline(11, .medium) : WTFont.text(12, .semibold))
+                .foregroundStyle(ink)
         }
         .lineLimit(1)
         .padding(.horizontal, 10)
         .frame(height: 24)
-        .background(outlinedColor == nil ? theme.chip : .clear, in: Capsule())
-        .overlay { if let outlinedColor { Capsule().strokeBorder(outlinedColor, lineWidth: 1.5) } }
+        .background(outlinedColor == nil && !stamped ? theme.chip : .clear, in: Capsule())
+        .overlay {
+            if let outlinedColor {
+                Capsule().strokeBorder(outlinedColor, lineWidth: 1.5)
+            } else if stamped {
+                Capsule().strokeBorder(ink, lineWidth: 1)
+            }
+        }
     }
 }
 
@@ -486,7 +524,7 @@ public struct WTPortionLine: View {
         }
         .buttonStyle(WTPressStyle(scale: 0.99, opacity: 0.75))
         .overlay(alignment: .bottom) {
-            if showsDivider { Rectangle().fill(theme.line).frame(height: 1) }
+            if showsDivider { WTRowDivider() }
         }
     }
 }

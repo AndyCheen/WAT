@@ -256,7 +256,7 @@ public struct WTLearnFeature: View {
             .frame(maxWidth: .infinity, minHeight: Self.minHeight, alignment: .topLeading)
             .background(alignment: .bottomTrailing) {
                 // Ілюстрація заходить за край, як у макеті (`right:-34px; bottom:-18px`).
-                WTIllustration(illustration, ink: ink, paper: theme.inverseColor)
+                WTIllustration(illustration, ink: ink, paper: theme.inverseColor, water: theme.inverseWater)
                     .frame(width: Self.artWidth)
                     .offset(x: 34, y: 18)
             }

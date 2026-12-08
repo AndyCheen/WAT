@@ -563,7 +563,7 @@ public struct WTSurpriseCard: View {
                 .accessibilityHidden(true)
         }
         .padding(22)
-        .background(theme.inverseColor, in: RoundedRectangle(cornerRadius: WTRadius.card, style: .continuous))
+        .wtInverseSurface()
         .animation(WTAnimation.fade, value: isDone)
     }
 

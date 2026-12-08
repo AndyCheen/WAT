@@ -15,6 +15,7 @@ public struct WTCard<Content: View>: View {
             .padding(.horizontal, WTSpacing.cardPaddingH)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(theme.card, in: RoundedRectangle(cornerRadius: WTRadius.card, style: .continuous))
+            .wtPrintFrame(RoundedRectangle(cornerRadius: WTRadius.card, style: .continuous))
             .wtShadow(.card)
     }
 }
@@ -298,12 +299,13 @@ public struct WTToggle: View {
             withAnimation(WTAnimation.toggle) { isOn.toggle() }
         } label: {
             ZStack(alignment: isOn ? .trailing : .leading) {
+                // «Графіти»: увімкнене — чорнило (`.tg.on`), а не вода: синій «синього» тут не про воду.
                 Capsule()
-                    .fill(isOn ? theme.accent : theme.dotOff)
+                    .fill(isOn ? onColor : theme.dotOff)
                     .frame(width: 52, height: 31)
                 // На світлому акценті «Графіту» темної теми білий кружок зливався б із доріжкою.
                 Circle()
-                    .fill(isOn ? theme.onAccent : .white)
+                    .fill(isOn ? knobOnColor : .white)
                     .frame(width: 25, height: 25)
                     .wtShadow(.knob)
                     .padding(.horizontal, 3)
@@ -313,6 +315,9 @@ public struct WTToggle: View {
         .buttonStyle(WTPressStyle(scale: 0.98, opacity: 0.95))
         .wtFeedback(.toggle, trigger: isOn)
     }
+
+    private var onColor: Color { theme.isTextured ? theme.inverseColor : theme.accent }
+    private var knobOnColor: Color { theme.isTextured ? theme.onInverseColor : theme.onAccent }
 }
 
 /// Pill-таби: перемикач періодів і категорій.

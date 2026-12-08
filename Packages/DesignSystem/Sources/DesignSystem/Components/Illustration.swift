@@ -63,14 +63,17 @@ public struct WTIllustration: View {
     private let name: WTIllustrationName
     private let ink: Color?
     private let paper: Color?
+    private let water: Color?
 
     /// - Parameters:
     ///   - ink: колір ліній; типово — текст теми, на інверсній картці — її текст.
     ///   - paper: заливка «паперу» — колір того, на чому лежить ілюстрація (екран, картка, інверсна картка).
-    public init(_ name: WTIllustrationName, ink: Color? = nil, paper: Color? = nil) {
+    ///   - water: колір води; на інверсній картці — `theme.inverseWater`, інакше в «Графіті» вода темна на темному.
+    public init(_ name: WTIllustrationName, ink: Color? = nil, paper: Color? = nil, water: Color? = nil) {
         self.name = name
         self.ink = ink
         self.paper = paper
+        self.water = water
     }
 
     public var body: some View {
@@ -78,8 +81,9 @@ public struct WTIllustration: View {
         let elements = WTIllustrationCache.elements(for: name)
         let ink = ink ?? theme.textPrimary
         let paper = paper ?? theme.screen
-        let water = theme.accent
+        let water = water ?? theme.accent
         let soft = theme.chip
+        let textured = theme.isTextured
         Canvas { context, canvas in
             let scale = min(canvas.width / box.width, canvas.height / box.height)
             context.translateBy(x: (canvas.width - box.width * scale) / 2, y: (canvas.height - box.height * scale) / 2)
@@ -91,7 +95,12 @@ public struct WTIllustration: View {
                 let stroke = StrokeStyle(lineWidth: element.lineWidth, lineCap: .round, lineJoin: .round)
                 switch element.role {
                 case .blob:
-                    layer.fill(path, with: .color(soft))
+                    // «Графіти»: мʼяка пляма — растр води (`.b{fill:var(--soft-fill)}`), вода — штрих (`.w`).
+                    if textured {
+                        layer.wtFill(path, texture: .dots, color: water.opacity(WTTheme.waterRasterOpacity))
+                    } else {
+                        layer.fill(path, with: .color(soft))
+                    }
                 case .paper:
                     layer.fill(path, with: .color(paper))
                     layer.stroke(path, with: .color(ink), style: stroke)
@@ -100,7 +109,11 @@ public struct WTIllustration: View {
                 case .solid:
                     layer.fill(path, with: .color(ink))
                 case .water:
-                    layer.fill(path, with: .color(water))
+                    if textured {
+                        layer.wtFill(path, texture: .hatch, color: water)
+                    } else {
+                        layer.fill(path, with: .color(water))
+                    }
                 case .dash:
                     layer.stroke(path, with: .color(water),
                                  style: StrokeStyle(lineWidth: element.lineWidth, lineCap: .round, dash: [4, 9]))
