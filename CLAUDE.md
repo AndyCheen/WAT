@@ -19,7 +19,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 make project        # xcodegen generate
 make build          # збірка в симулятор (пінить -derivedDataPath DerivedData)
-make test-packages  # 1023 unit-тести 10 пакетів (+19 аудиту на вимогу), без симулятора — швидкий цикл
+make test-packages  # 1029 unit-тести 10 пакетів (+19 аудиту на вимогу), без симулятора — швидкий цикл
 make test-ui        # 74 e2e-сценарії (XCUITest) у симуляторі
 make test           # обидва набори
 make install        # build + встановити й запустити в booted-симуляторі
@@ -413,7 +413,18 @@ Features → Widgets → DesignSystem → Core
   (смуги кроків, «Крок N з M», круглий `WTFab` «далі»), тіло кроків — той самий `OnboardingStepBody`. Віджети: «Склянка»
   (S), «Прогрес» (M) і прямокутник екрана блокування — тексти `WidgetPresenter.bigVolume` / `nextLevelLine` / `lockLine`
   / `designedQuests` (тижневе завдання — завжди останнім рядком); **тонований режим — класичний** (`WTTheme.tinted`).
-- Далі — текстури «Графіту» (WAT-76); екрани стека («Шлях рівнів», досягнення, призи, звіт) поки в старій будові.
+- **Фактура «Графітів»** (WAT-76, `Components/Texture.swift`) — замість кольору, за словником макетів: штрих — обʼєм води
+  (`wtWater`, `GraphicsContext.wtFillWater`), растр — ціль, доріжки й тло (`wtRaster`, `wtWaterRaster` — вода 52 %),
+  суцільне чорнило — дія й «закрито». Візерунок — `Canvas` у системі координат фігури (`wtFill`): прив'язаний до самої
+  фігури, а не до екрана. Циферблат — шкала з рисок (штрих лінії з `dash`, доріжка `lineStrong`). Друк: картки з тонкою
+  рамкою (`wtPrintFrame`), роздільники — пунктир (`WTRowDivider`), обведення — `lineStrongColor`, мітки — штамп.
+  Інверсні блоки — `wtInverseSurface` (растр у кутку); вода на них — `theme.inverseWater` (у «Графіті» — чорнило картки,
+  інакше чорна вода на чорному). «Синій» — з пом'якшеннями: вузькі смуги суцільним синім (`hatchesNarrow`), мітки не
+  моноширинні (`monoTags`), зерно слабше (`grainOpacity`). Поза «Графітами» все це — звичайна заливка.
+- **Зерно паперу** — `WTPaperGrain` поверх усього в `WTThemedContainer` (тема передається явно: оверлей стоїть поза
+  `.environment`); плитка — `WTGrainTile`, той самий генератор із зерном, що в макеті, раз на запуск.
+- Моноширинний IBM Plex у чипі `WTAmountChips` урізав «200» до «2…» — підпис чипа з `.fixedSize()`.
+- Далі — екрани стека («Шлях рівнів», досягнення, призи, звіт) поки в старій будові.
 
 ### Режим розробника (WAT-68)
 
