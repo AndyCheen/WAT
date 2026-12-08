@@ -799,10 +799,11 @@ private struct WidgetVessel: View {
 
     var body: some View {
         ZStack {
+            // «Графіти»: порожнє — растр води, вода — штрих (WAT-76).
             VesselShape()
-                .fill(theme.chip)
+                .wtWaterRaster(theme.chip)
             VesselShape()
-                .fill(theme.accent)
+                .wtWater()
                 .mask(alignment: .bottom) {
                     GeometryReader { proxy in
                         Rectangle()

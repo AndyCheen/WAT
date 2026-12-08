@@ -251,6 +251,7 @@ public struct LearnStoryScreen: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .frame(height: Self.quizHeight)
                 .background(theme.card, in: RoundedRectangle(cornerRadius: WTRadius.card, style: .continuous))
+                .wtPrintFrame(RoundedRectangle(cornerRadius: WTRadius.card, style: .continuous))
             } back: {
                 let ink = theme.onInverseColor
                 VStack(alignment: .leading, spacing: 0) {
@@ -273,7 +274,7 @@ public struct LearnStoryScreen: View {
                 .padding(Self.quizPadding)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .frame(height: Self.quizHeight)
-                .background(theme.inverseColor, in: RoundedRectangle(cornerRadius: WTRadius.card, style: .continuous))
+                .wtInverseSurface()
             }
             WTQuizAnswers(options: [.init(title: "Міф", value: false, identifier: "learn.quiz.myth"),
                                     .init(title: "Правда", value: true, identifier: "learn.quiz.true")],

@@ -34,6 +34,10 @@ public struct WTThemedContainer<Content: View>: View {
             // Вимикач гаптики живе тут, тож окремі екрани про налаштування не знають.
             .environment(\.wtHapticsEnabled, hapticsEnabled)
             .background(theme.screen.ignoresSafeArea())
+            // Зерно паперу «Графітів» (WAT-76) — над усім деревом, зокрема над `WTSheet` і вікнами-оверлеями:
+            // прокрутка його не зсуває, на дотики й доступність не впливає. Тема — явно: оверлей стоїть поза
+            // `.environment` вище.
+            .overlay { WTPaperGrain().environment(\.wtTheme, theme) }
             .preferredColorScheme(mode == .system ? nil : (mode == .dark ? .dark : .light))
             .wtTypeSizeLimit()
     }
